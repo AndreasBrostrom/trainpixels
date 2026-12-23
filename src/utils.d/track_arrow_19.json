@@ -6,7 +6,7 @@
   "utils": [
     {
       "led": 19,
-      "color": "white"
+      "color": "green"
     }
   ]
 }

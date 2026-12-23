@@ -112,9 +112,19 @@ if [[ -f "$SRC_DIR/config.json" ]]; then
     handle_item "$SRC_DIR/config.json" "$TARGET_DIR/config.json" "config.json"
 fi
 
-# Handle tracks.d directory
-if [[ -d "$SRC_DIR/tracks.d" ]]; then
-    handle_item "$SRC_DIR/tracks.d" "$TARGET_DIR/tracks.d" "tracks.d/"
+# Handle network.json
+if [[ -f "$SRC_DIR/network.json" ]]; then
+    handle_item "$SRC_DIR/network.json" "$TARGET_DIR/network.json" "network.json"
+fi
+
+# Handle trains.d directory
+if [[ -d "$SRC_DIR/trains.d" ]]; then
+    handle_item "$SRC_DIR/trains.d" "$TARGET_DIR/trains.d" "trains.d/"
+fi
+
+# tracks.d is no longer used (replaced by network.json + trains.d)
+if [[ -e "$TARGET_DIR/tracks.d" ]]; then
+    echo -e "  ${YELLOW}Note:${NC} $TARGET_DIR/tracks.d is no longer used and can be removed"
 fi
 
 # Handle utils.d directory  

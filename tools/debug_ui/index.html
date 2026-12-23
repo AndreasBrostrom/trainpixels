@@ -9,11 +9,9 @@
 <body>
   <header>
     <h1>TrainPixels <span>debug</span></h1>
-    <div class="modes" role="tablist">
-      <button id="mode-live" role="tab" data-mode="live">Live</button>
-      <button id="mode-sim" role="tab" data-mode="sim">Simulated</button>
-    </div>
-    <div id="status" class="status"><span class="dot"></span><span id="status-text">Starting…</span></div>
+    <span id="mode" class="badge">…</span>
+    <span id="clock" class="clock"></span>
+    <div id="status" class="status"><span class="dot"></span><span id="status-text">Connecting…</span></div>
   </header>
 
   <main>
@@ -21,9 +19,13 @@
       <div class="toolbar">
         <label><input type="checkbox" id="show-track" checked> Track LEDs</label>
         <label><input type="checkbox" id="show-util" checked> Util LEDs</label>
-        <label><input type="checkbox" id="show-numbers" checked> Numbers</label>
-        <label><input type="checkbox" id="show-grid"> Grid</label>
-        <label><input type="checkbox" id="show-signs" checked> Signs</label>
+        <label><input type="checkbox" id="show-numbers"> LED numbers</label>
+        <label><input type="checkbox" id="show-trains" checked> Train labels</label>
+        <label><input type="checkbox" id="show-routes" checked> Routes</label>
+        <label><input type="checkbox" id="show-network"> Network</label>
+        <label><input type="checkbox" id="show-platforms" checked> Platforms</label>
+        <label><input type="checkbox" id="show-signs" checked> Unused signs</label>
+        <label><input type="checkbox" id="show-grid"> Coordinates</label>
         <label title="Show the colour values as sent to the strip instead of normalised"><input type="checkbox" id="raw-brightness"> Real brightness</label>
       </div>
       <div class="map-wrap"><svg id="map" aria-label="Track plan"></svg></div>
@@ -37,45 +39,48 @@
     <aside>
       <div id="sim-panel" class="panel" hidden>
         <h2>Simulation</h2>
-        <p class="hint">Runs the main.py logic in the browser with your tracks.d / utils.d. Click a LED to toggle it.</p>
+        <p class="hint">The real engine (<code>src/engine.py</code>) with dummy LEDs. <b>Reload</b> re-reads network.json, trains.d and config.json.</p>
         <div class="row">
-          <button id="sim-start" class="primary">Start</button>
-          <button id="sim-stop">Stop</button>
-          <button id="sim-clear">Clear</button>
+          <button id="sim-pause" class="primary">Pause</button>
+          <button id="sim-reset">Reload &amp; restart</button>
         </div>
-        <label class="field">Track
-          <select id="sim-track"><option value="">Random (like main.py)</option></select>
-        </label>
         <label class="field">Speed <output id="sim-speed-out">1×</output>
-          <input type="range" id="sim-speed" min="0" max="6" step="1" value="2">
+          <input type="range" id="sim-speed" min="0" max="7" step="1" value="2">
         </label>
-        <label class="check"><input type="checkbox" id="sim-boot" checked> Boot animation + init utils</label>
+        <label class="field">Trains on the board (MAX_TRAINS) <output id="sim-max-out"></output>
+          <input type="range" id="sim-max" min="0" max="8" step="1" value="4">
+        </label>
       </div>
 
-      <div id="live-panel" class="panel">
+      <div id="live-panel" class="panel" hidden>
         <h2>Live</h2>
-        <p class="hint" id="live-hint">Shows the LED buffers of a running <code>main.py</code> started with <code>--debug-ui</code>.</p>
+        <p class="hint">Read-only view of the running <code>main.py</code>.</p>
         <dl class="kv" id="live-info"></dl>
       </div>
 
       <div class="panel">
+        <h2>Trains <small id="train-count"></small></h2>
+        <ul id="train-list" class="list trains"></ul>
+      </div>
+
+      <div class="panel">
+        <h2>Stations</h2>
+        <div id="station-list" class="stations"></div>
+      </div>
+
+      <div class="panel">
         <h2>Selection</h2>
-        <div id="selection" class="selection"><p class="hint">Hover or click a LED, track or scheme.</p></div>
-      </div>
-
-      <div class="panel">
-        <h2>Tracks <small>tracks.d</small></h2>
-        <ul id="track-list" class="list"></ul>
-      </div>
-
-      <div class="panel">
-        <h2>Scheman <small>from Excel</small></h2>
-        <ul id="scheme-list" class="list"></ul>
+        <div id="selection" class="selection"><p class="hint">Hover or click a LED, train or platform.</p></div>
       </div>
 
       <div class="panel">
         <h2>Log</h2>
         <pre id="log" class="log"></pre>
+      </div>
+
+      <div class="panel">
+        <h2>Scheman <small>from Excel</small></h2>
+        <ul id="scheme-list" class="list"></ul>
       </div>
     </aside>
   </main>

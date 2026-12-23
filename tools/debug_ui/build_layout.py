@@ -55,6 +55,24 @@ SHAPE_OVERRIDES = {
     "textruta 211": "ignore",  # "23" hidden under util label 27 at Utnora (track 23 is in Gävle)
 }
 
+# Station names that changed since the sheet was drawn
+TEXT_RENAMES = {
+    "UTNORA": "BRYNÄS",
+}
+
+# Station names drawn large on the board
+MAJOR_STATIONS = {"GÄVLE"}
+
+# Util LEDs light a signal letter, the status lamp or a track-end marker (the red rectangles in
+# the sheet). Each util number box is matched to the nearest free one of those; where the box sits
+# ambiguously between two letters, the letter is fixed here as plan cell (X, Y), checked against
+# the real board.
+UTIL_TARGET_OVERRIDES = {
+    2: (6, 8),   # Brynäs "V" (white)
+    3: (7, 8),   # Brynäs "1" (green)
+}
+UTIL_MATCH_MAX = 2.0    # plan cells
+
 # Lamp inventory tables: (number, X, Y, label, colour) column letters
 LAMP_TABLES = [
     ("BI", "BJ", "BK", "BM", "BO"),
@@ -240,6 +258,39 @@ def snap_track_leds(track_leds, rails, warnings, below_max=1.05, max_dist=1.5, m
                 warnings.append(f"track LEDs {led['index']} and {other['index']} overlap on the plan")
 
 
+def assign_util_targets(util_leds, cell_labels, fixtures, warnings):
+    """Give each util LED the thing it lights on the board.
+
+    Adds "target" to every util LED: {"kind": "letter", "cell": i} (index into cell_labels),
+    {"kind": "fixture", "fixture": i} (index into fixtures) or nothing when no match is found.
+    Pairs are taken closest first so two LEDs never share a target.
+    """
+    targets = [("letter", i, c["x"], c["y"]) for i, c in enumerate(cell_labels)]
+    targets += [("fixture", i, f["x"], f["y"]) for i, f in enumerate(fixtures)]
+    taken, done = set(), set()
+    by_index = {led["index"]: led for led in util_leds}
+    for idx, (cx, cy) in UTIL_TARGET_OVERRIDES.items():
+        hit = next((t for t in targets if t[0] == "letter" and (t[2], t[3]) == (cx, cy)), None)
+        if idx in by_index and hit:
+            by_index[idx]["target"] = {"kind": "letter", "cell": hit[1]}
+            taken.add(hit[:2])
+            done.add(idx)
+    pairs = sorted(
+        (((led["x"] - t[2]) ** 2 + (led["y"] - t[3]) ** 2) ** 0.5, led["index"], t)
+        for led in util_leds if led["index"] not in done
+        for t in targets
+    )
+    for d, idx, t in pairs:
+        if d > UTIL_MATCH_MAX or idx in done or t[:2] in taken:
+            continue
+        by_index[idx]["target"] = {"kind": t[0], "cell" if t[0] == "letter" else "fixture": t[1]}
+        taken.add(t[:2])
+        done.add(idx)
+    for led in util_leds:
+        if led["index"] not in done:
+            warnings.append(f"util LED {led['index']}: no letter or marker near its number box")
+
+
 def build(xlsx_path: str) -> dict:
     with zipfile.ZipFile(xlsx_path) as zf:
         sheet_name, sheet_path, drawing_path, drawing_rels = first_sheet_paths(zf)
@@ -288,7 +339,8 @@ def build(xlsx_path: str) -> dict:
                     is_util = override == "util"
                 (util_leds if is_util else track_leds).append(entry)
             else:
-                texts.append({"text": s["text"], "x": cxm, "y": cym})
+                name = TEXT_RENAMES.get(s["text"], s["text"])
+                texts.append({"text": name, "x": cxm, "y": cym, "major": name in MAJOR_STATIONS})
             continue
         if s["fill"]:
             link_row = None
@@ -313,6 +365,9 @@ def build(xlsx_path: str) -> dict:
     for (c, r), v in cells.items():
         if GRID_FIRST_COL <= c <= GRID_LAST_COL and GRID_FIRST_ROW <= r <= GRID_LAST_ROW and c > 3:
             cell_labels.append({"text": str(v), "x": c - GRID_FIRST_COL + 1, "y": r - GRID_FIRST_ROW + 1})
+
+    cell_labels.sort(key=lambda l: (l["y"], l["x"]))
+    assign_util_targets(util_leds, cell_labels, fixtures, warnings)
 
     # Lamp inventory
     lamps = []
@@ -361,7 +416,7 @@ def build(xlsx_path: str) -> dict:
         "track_leds": track_leds,
         "util_leds": util_leds,
         "texts": texts,
-        "cell_labels": sorted(cell_labels, key=lambda l: (l["y"], l["x"])),
+        "cell_labels": cell_labels,
         "fixtures": fixtures,
         "lamps": lamps,
         "schemes": schemes,

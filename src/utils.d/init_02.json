@@ -10,19 +10,19 @@
     },
     {
       "led": 3,
-      "color": "white"
+      "color": "green"
     },
     {
       "led": 4,
-      "color": "white"
+      "color": "orange"
     },
     {
       "led": 5,
-      "color": "white"
+      "color": "red"
     },
     {
       "led": 6,
-      "color": "white"
+      "color": "green"
     },
     {
       "led": 7,
@@ -30,7 +30,7 @@
     },
     {
       "led": 10,
-      "color": "white"
+      "color": "green"
     },
     {
       "led": 14,
@@ -38,7 +38,7 @@
     },
     {
       "led": 15,
-      "color": "white"
+      "color": "green"
     },
     {
       "led": 16,
@@ -46,7 +46,7 @@
     },
     {
       "led": 17,
-      "color": "white"
+      "color": "orange"
     },
     {
       "led": 29,
@@ -54,11 +54,11 @@
     },
     {
       "led": 30,
-      "color": "white"
+      "color": "red"
     },
     {
       "led": 31,
-      "color": "white"
+      "color": "green"
     },
     {
       "led": 32,
@@ -66,15 +66,15 @@
     },
     {
       "led": 33,
-      "color": "white"
+      "color": "orange"
     },
     {
       "led": 40,
-      "color": "white"
+      "color": "red"
     },
     {
       "led": 41,
-      "color": "white"
+      "color": "green"
     },
     {
       "led": 42,
@@ -82,7 +82,7 @@
     },
     {
       "led": 43,
-      "color": "white"
+      "color": "green"
     }
   ]
 }

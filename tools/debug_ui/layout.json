@@ -987,292 +987,473 @@
    "index": 0,
    "x": 4.25,
    "y": 10.675,
-   "shape": "textruta 187"
+   "shape": "textruta 187",
+   "target": {
+    "kind": "fixture",
+    "fixture": 6
+   }
   },
   {
    "index": 1,
    "x": 8.432,
    "y": 8.275,
-   "shape": "textruta 192"
+   "shape": "textruta 192",
+   "target": {
+    "kind": "fixture",
+    "fixture": 7
+   }
   },
   {
    "index": 2,
    "x": 6.491,
    "y": 8.575,
-   "shape": "textruta 191"
+   "shape": "textruta 191",
+   "target": {
+    "kind": "letter",
+    "cell": 4
+   }
   },
   {
    "index": 3,
    "x": 5.224,
    "y": 8.231,
-   "shape": "textruta 190"
+   "shape": "textruta 190",
+   "target": {
+    "kind": "letter",
+    "cell": 5
+   }
   },
   {
    "index": 4,
    "x": 5.259,
    "y": 6.35,
-   "shape": "textruta 188"
+   "shape": "textruta 188",
+   "target": {
+    "kind": "letter",
+    "cell": 0
+   }
   },
   {
    "index": 5,
    "x": 7.659,
    "y": 6.3,
-   "shape": "textruta 189"
+   "shape": "textruta 189",
+   "target": {
+    "kind": "letter",
+    "cell": 1
+   }
   },
   {
    "index": 6,
    "x": 27.886,
    "y": 6.25,
-   "shape": "textruta 202"
+   "shape": "textruta 202",
+   "target": {
+    "kind": "letter",
+    "cell": 2
+   }
   },
   {
    "index": 7,
    "x": 29.341,
    "y": 6.25,
-   "shape": "textruta 203"
+   "shape": "textruta 203",
+   "target": {
+    "kind": "letter",
+    "cell": 3
+   }
   },
   {
    "index": 8,
    "x": 37.432,
    "y": 7.1,
-   "shape": "textruta 208"
+   "shape": "textruta 208",
+   "target": {
+    "kind": "fixture",
+    "fixture": 8
+   }
   },
   {
    "index": 9,
    "x": 38.523,
    "y": 8.05,
-   "shape": "textruta 209"
+   "shape": "textruta 209",
+   "target": {
+    "kind": "fixture",
+    "fixture": 9
+   }
   },
   {
    "index": 10,
    "x": 28.95,
    "y": 8.417,
-   "shape": "textruta 204"
+   "shape": "textruta 204",
+   "target": {
+    "kind": "letter",
+    "cell": 6
+   }
   },
   {
    "index": 11,
    "x": 27.523,
    "y": 10.7,
-   "shape": "textruta 201"
+   "shape": "textruta 201",
+   "target": {
+    "kind": "fixture",
+    "fixture": 13
+   }
   },
   {
    "index": 12,
    "x": 38.386,
    "y": 10.9,
-   "shape": "textruta 210"
+   "shape": "textruta 210",
+   "target": {
+    "kind": "fixture",
+    "fixture": 10
+   }
   },
   {
    "index": 13,
    "x": 20.477,
    "y": 12.0,
-   "shape": "textruta 197"
+   "shape": "textruta 197",
+   "target": {
+    "kind": "fixture",
+    "fixture": 14
+   }
   },
   {
    "index": 14,
    "x": 18.886,
    "y": 11.95,
-   "shape": "textruta 196"
+   "shape": "textruta 196",
+   "target": {
+    "kind": "letter",
+    "cell": 7
+   }
   },
   {
    "index": 15,
    "x": 18.477,
    "y": 14.75,
-   "shape": "textruta 198"
+   "shape": "textruta 198",
+   "target": {
+    "kind": "letter",
+    "cell": 8
+   }
   },
   {
    "index": 16,
    "x": 20.068,
    "y": 14.9,
-   "shape": "textruta 199"
+   "shape": "textruta 199",
+   "target": {
+    "kind": "letter",
+    "cell": 9
+   }
   },
   {
    "index": 17,
    "x": 21.386,
    "y": 14.75,
-   "shape": "textruta 200"
+   "shape": "textruta 200",
+   "target": {
+    "kind": "letter",
+    "cell": 10
+   }
   },
   {
    "index": 18,
    "x": 34.159,
    "y": 17.15,
-   "shape": "textruta 238"
+   "shape": "textruta 238",
+   "target": {
+    "kind": "letter",
+    "cell": 13
+   }
   },
   {
    "index": 19,
    "x": 35.295,
    "y": 17.2,
-   "shape": "textruta 239"
+   "shape": "textruta 239",
+   "target": {
+    "kind": "letter",
+    "cell": 14
+   }
   },
   {
    "index": 20,
    "x": 42.114,
    "y": 17.1,
-   "shape": "textruta 241"
+   "shape": "textruta 241",
+   "target": {
+    "kind": "letter",
+    "cell": 15
+   }
   },
   {
    "index": 21,
    "x": 43.205,
    "y": 17.1,
-   "shape": "textruta 242"
+   "shape": "textruta 242",
+   "target": {
+    "kind": "letter",
+    "cell": 16
+   }
   },
   {
    "index": 22,
    "x": 43.977,
    "y": 18.577,
-   "shape": "textruta 271"
+   "shape": "textruta 271",
+   "target": {
+    "kind": "fixture",
+    "fixture": 11
+   }
   },
   {
    "index": 23,
    "x": 43.25,
    "y": 21.0,
-   "shape": "textruta 269"
+   "shape": "textruta 269",
+   "target": {
+    "kind": "fixture",
+    "fixture": 12
+   }
   },
   {
    "index": 24,
    "x": 27.295,
    "y": 21.8,
-   "shape": "textruta 243"
+   "shape": "textruta 243",
+   "target": {
+    "kind": "fixture",
+    "fixture": 17
+   }
   },
   {
    "index": 25,
    "x": 18.523,
    "y": 20.7,
-   "shape": "textruta 244"
+   "shape": "textruta 244",
+   "target": {
+    "kind": "fixture",
+    "fixture": 0
+   }
   },
   {
    "index": 26,
    "x": 7.386,
    "y": 15.95,
-   "shape": "textruta 213"
+   "shape": "textruta 213",
+   "target": {
+    "kind": "letter",
+    "cell": 12
+   }
   },
   {
    "index": 27,
    "x": 6.114,
    "y": 15.9,
-   "shape": "textruta 212"
+   "shape": "textruta 212",
+   "target": {
+    "kind": "letter",
+    "cell": 11
+   }
   },
   {
    "index": 28,
    "x": 5.341,
    "y": 18.9,
-   "shape": "textruta 214"
+   "shape": "textruta 214",
+   "target": {
+    "kind": "fixture",
+    "fixture": 15
+   }
   },
   {
    "index": 29,
    "x": 7.341,
    "y": 23.1,
-   "shape": "textruta 246"
+   "shape": "textruta 246",
+   "target": {
+    "kind": "letter",
+    "cell": 18
+   }
   },
   {
    "index": 30,
    "x": 5.977,
    "y": 23.05,
-   "shape": "textruta 245"
+   "shape": "textruta 245",
+   "target": {
+    "kind": "letter",
+    "cell": 17
+   }
   },
   {
    "index": 31,
    "x": 5.795,
    "y": 25.7,
-   "shape": "textruta 247"
+   "shape": "textruta 247",
+   "target": {
+    "kind": "letter",
+    "cell": 21
+   }
   },
   {
    "index": 32,
    "x": 7.023,
    "y": 25.7,
-   "shape": "textruta 248"
+   "shape": "textruta 248",
+   "target": {
+    "kind": "letter",
+    "cell": 22
+   }
   },
   {
    "index": 33,
    "x": 8.295,
    "y": 25.75,
-   "shape": "textruta 249"
+   "shape": "textruta 249",
+   "target": {
+    "kind": "letter",
+    "cell": 23
+   }
   },
   {
    "index": 34,
    "x": 9.977,
    "y": 26.0,
-   "shape": "textruta 250"
+   "shape": "textruta 250",
+   "target": {
+    "kind": "fixture",
+    "fixture": 1
+   }
   },
   {
    "index": 35,
    "x": 10.977,
    "y": 28.7,
-   "shape": "textruta 251"
+   "shape": "textruta 251",
+   "target": {
+    "kind": "fixture",
+    "fixture": 2
+   }
   },
   {
    "index": 36,
    "x": 18.205,
    "y": 28.8,
-   "shape": "textruta 257"
+   "shape": "textruta 257",
+   "target": {
+    "kind": "fixture",
+    "fixture": 16
+   }
   },
   {
    "index": 37,
    "x": 20.159,
    "y": 28.8,
-   "shape": "textruta 258"
+   "shape": "textruta 258",
+   "target": {
+    "kind": "fixture",
+    "fixture": 3
+   }
   },
   {
    "index": 38,
    "x": 25.75,
    "y": 28.7,
-   "shape": "textruta 264"
+   "shape": "textruta 264",
+   "target": {
+    "kind": "fixture",
+    "fixture": 4
+   }
   },
   {
    "index": 39,
    "x": 26.886,
    "y": 26.1,
-   "shape": "textruta 263"
+   "shape": "textruta 263",
+   "target": {
+    "kind": "fixture",
+    "fixture": 5
+   }
   },
   {
    "index": 40,
    "x": 25.023,
    "y": 25.9,
-   "shape": "textruta 262"
+   "shape": "textruta 262",
+   "target": {
+    "kind": "letter",
+    "cell": 25
+   }
   },
   {
    "index": 41,
    "x": 22.977,
    "y": 25.85,
-   "shape": "textruta 261"
+   "shape": "textruta 261",
+   "target": {
+    "kind": "letter",
+    "cell": 24
+   }
   },
   {
    "index": 42,
    "x": 23.068,
    "y": 23.1,
-   "shape": "textruta 259"
+   "shape": "textruta 259",
+   "target": {
+    "kind": "letter",
+    "cell": 19
+   }
   },
   {
    "index": 43,
    "x": 24.25,
    "y": 23.05,
-   "shape": "textruta 260"
+   "shape": "textruta 260",
+   "target": {
+    "kind": "letter",
+    "cell": 20
+   }
   }
  ],
  "texts": [
   {
    "text": "GÄVLE",
    "x": 24.238,
-   "y": 13.982
+   "y": 13.982,
+   "major": true
   },
   {
-   "text": "UTNORA",
+   "text": "BRYNÄS",
    "x": 10.4,
-   "y": 6.932
+   "y": 6.932,
+   "major": false
   },
   {
    "text": "VALBO",
    "x": 34.604,
-   "y": 5.982
+   "y": 5.982,
+   "major": false
   },
   {
    "text": "SANDVIKEN",
    "x": 12.251,
-   "y": 24.982
+   "y": 24.982,
+   "major": false
   },
   {
    "text": "STIGSLUND",
    "x": 29.299,
-   "y": 24.982
+   "y": 24.982,
+   "major": false
   }
  ],
  "cell_labels": [

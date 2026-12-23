@@ -4,27 +4,29 @@ TrainPixels debug web UI server (standard library only).
 
 Two ways to run it:
 
-  1. Standalone (no LEDs, no main.py):
+  1. Simulation (no LEDs needed):
          python3 tools/debug_ui/server.py [--port 8080] [--host 127.0.0.1]
-     Open http://localhost:8080 -> "Simulated" view runs the track logic in the browser.
+     Runs the real train engine (src/engine.py) with dummy LEDs. The UI can pause it, change
+     the speed and the number of trains, and reload the config files (network.json, trains.d, ...).
 
-  2. Inside main.py ("Live" view, mirrors the real LED buffers):
+  2. Live, inside main.py (read-only):
          ./start.sh --debug-ui            (port 8080)
-         ./start.sh --debug-ui=9000       (custom port)
-     or set TRAINPIXELS_DEBUG_UI=1 / TRAINPIXELS_DEBUG_UI=9000.
-     Works with real NeoPixels and with the dummy pixel classes.
-     Without the flag main.py behaves exactly as before.
+         ./start.sh --debug-ui=9000
+     or TRAINPIXELS_DEBUG_UI=1 / TRAINPIXELS_DEBUG_UI=9000. Shows the real LED buffers and train
+     state, on hardware or with dummy LEDs. Without the flag main.py does not start this server.
 
-Endpoints (all read-only):
-  GET /                 the UI
-  GET /api/layout       layout.json (built from Spårplan.xlsx by build_layout.py)
-  GET /api/data         config.json + tracks.d + utils.d (same search order as main.py)
-  GET /api/state        live LED buffers (404 when not running inside main.py)
+Endpoints:
+  GET  /               the UI
+  GET  /api/layout     layout.json (built from Spårplan.xlsx by build_layout.py)
+  GET  /api/network    network.json, train definitions and config in use
+  GET  /api/state      LED buffers + engine snapshot (trains, stations, reservations, log)
+  POST /api/control    simulation only: {"action": "pause"|"resume"|"speed"|"max_trains"|"reset", "value": ...}
 """
 import argparse
 import json
 import mimetypes
 import os
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -33,50 +35,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC_DIR = os.path.join(REPO_ROOT, "src")
 STATIC_FILES = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/style.css": "style.css"}
-
-
-def _first_existing(paths, need_files=False):
-    for p in paths:
-        if os.path.exists(p) and (not need_files or os.listdir(p)):
-            return p
-    return None
-
-
-def _load_json_dir(path):
-    items = []
-    if not path:
-        return items
-    for name in sorted(os.listdir(path)):
-        if name.endswith(".json"):
-            try:
-                with open(os.path.join(path, name), "r", encoding="utf-8") as f:
-                    item = json.load(f)
-                item["_file"] = name
-                items.append(item)
-            except (OSError, json.JSONDecodeError) as e:
-                items.append({"_file": name, "_error": str(e)})
-    return items
-
-
-def load_project_data(src_dir=SRC_DIR):
-    """Load config, tracks and utils with the same priority as main.py."""
-    home = os.path.join(os.path.expanduser("~"), ".config", "trainpixels")
-    config_path = _first_existing([os.path.join(home, "config.json"), os.path.join(src_dir, "config.json")])
-    tracks_dir = _first_existing([os.path.join(home, "tracks.d"), os.path.join(src_dir, "tracks.d")], need_files=True)
-    utils_dir = _first_existing([os.path.join(home, "utils.d"), os.path.join(src_dir, "utils.d")], need_files=True)
-    config = {}
-    if config_path:
-        try:
-            with open(config_path, "r", encoding="utf-8") as f:
-                config = json.load(f)
-        except (OSError, json.JSONDecodeError) as e:
-            config = {"_error": str(e)}
-    return {
-        "paths": {"config": config_path, "tracks": tracks_dir, "utils": utils_dir},
-        "config": config,
-        "tracks": _load_json_dir(tracks_dir),
-        "utils": _load_json_dir(utils_dir),
-    }
 
 
 def _read_pixels(pixels):
@@ -99,10 +57,15 @@ def _read_pixels(pixels):
 
 
 class _State:
-    track_pixels = None
-    util_pixels = None
-    backend = None      # "hardware" | "dummy" | None (standalone)
-    started = time.time()
+    """What the HTTP handler serves. `sim` is set when this server runs its own engine."""
+    def __init__(self):
+        self.track_pixels = None
+        self.util_pixels = None
+        self.backend = None
+        self.engine = None
+        self.data = None
+        self.sim = None
+        self.started = time.time()
 
 
 def _make_handler(state: _State):
@@ -129,55 +92,157 @@ def _make_handler(state: _State):
                     fp = os.path.join(HERE, STATIC_FILES[path])
                     with open(fp, "rb") as f:
                         ctype = mimetypes.guess_type(fp)[0] or "application/octet-stream"
-                        self._send(200, f.read(), ctype + ("; charset=utf-8" if ctype.startswith("text") or ctype.endswith("javascript") else ""))
+                        if ctype.startswith("text") or ctype.endswith("javascript"):
+                            ctype += "; charset=utf-8"
+                        self._send(200, f.read(), ctype)
                 elif path == "/api/layout":
                     with open(os.path.join(HERE, "layout.json"), "rb") as f:
                         self._send(200, f.read())
-                elif path == "/api/data":
-                    self._send(200, load_project_data())
+                elif path == "/api/network":
+                    data = state.data or {}
+                    self._send(200, {
+                        "network": data.get("network"),
+                        "trains": data.get("trains", []),
+                        "config": data.get("config", {}),
+                        "paths": data.get("paths", {}),
+                    })
                 elif path == "/api/state":
-                    if state.backend is None:
-                        self._send(404, {"live": False})
-                    else:
-                        self._send(200, {
-                            "live": True,
-                            "backend": state.backend,
-                            "time": time.time(),
-                            "uptime": time.time() - state.started,
-                            "track": _read_pixels(state.track_pixels),
-                            "util": _read_pixels(state.util_pixels),
-                        })
+                    engine = state.engine
+                    self._send(200, {
+                        "mode": "simulation" if state.sim else "live",
+                        "backend": state.backend,
+                        "controls": bool(state.sim),
+                        "uptime": time.time() - state.started,
+                        "track": _read_pixels(state.track_pixels),
+                        "util": _read_pixels(state.util_pixels),
+                        "engine": engine.snapshot() if engine else None,
+                        "error": state.sim.error if state.sim else None,
+                    })
                 else:
                     self._send(404, {"error": "not found"})
             except FileNotFoundError as e:
                 self._send(500, {"error": f"missing file: {os.path.basename(e.filename or '')}"})
             except (BrokenPipeError, ConnectionResetError):
                 pass
+
+        def do_POST(self):
+            if self.path.split("?", 1)[0] != "/api/control":
+                return self._send(404, {"error": "not found"})
+            if not state.sim:
+                return self._send(403, {"error": "read-only: controls only work in the simulation"})
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                req = json.loads(self.rfile.read(length) or b"{}")
+                self._send(200, state.sim.control(req.get("action"), req.get("value")))
+            except (ValueError, KeyError) as e:
+                self._send(400, {"error": str(e)})
     return Handler
 
 
-def start_server(track_pixels=None, util_pixels=None, backend=None, port=8080, host="0.0.0.0"):
+def start_server(track_pixels=None, util_pixels=None, backend=None, engine=None, port=8080, host="0.0.0.0", state=None):
     """Start the UI in a daemon thread. Returns the server (call .shutdown() to stop)."""
-    state = _State()
-    state.track_pixels, state.util_pixels, state.backend = track_pixels, util_pixels, backend
+    if state is None:
+        state = _State()
+        state.track_pixels, state.util_pixels, state.backend, state.engine = track_pixels, util_pixels, backend, engine
+        if engine is not None:
+            state.data = getattr(engine, "source_data", None)
     httpd = ThreadingHTTPServer((host, port), _make_handler(state))
     httpd.daemon_threads = True
     threading.Thread(target=httpd.serve_forever, name="trainpixels-debug-ui", daemon=True).start()
     return httpd
 
 
+class Simulation:
+    """Runs src/engine.py with dummy LEDs in a background thread."""
+
+    def __init__(self, state: _State):
+        if SRC_DIR not in sys.path:
+            sys.path.insert(0, SRC_DIR)
+        self.state = state
+        self.error = None
+        self.stop_event = None
+        self.thread = None
+        self.speed = 1.0
+        self.max_trains = None
+        self.load()
+
+    def load(self):
+        from config_loader import load_all
+        from engine import Engine
+        from pixels import create_pixels, make_color_lookup
+
+        self.stop()
+        self.error = None
+        try:
+            data = load_all()
+            t, u, backend = create_pixels(data["config"], force_dummy=True, quiet=True)
+            color = make_color_lookup(data["config"]["COLOR_TABLE"])
+            engine = Engine(data, t, u, color, log=lambda m: None)
+            engine.source_data = data
+            engine.time_scale = self.speed
+            if self.max_trains:
+                engine.max_trains = self.max_trains
+            engine.set_status("status_indicator_yellow")
+            for util in data["utils"]:
+                if util.get("enabled_on_init"):
+                    engine.run_util(util["id"])
+            engine.set_status("status_indicator_green")
+            engine.place_initial()
+        except Exception as e:  # show config mistakes in the UI instead of crashing
+            self.error = f"{type(e).__name__}: {e}"
+            print(f"ERROR: {self.error}")
+            return
+        st = self.state
+        st.track_pixels, st.util_pixels, st.backend, st.engine, st.data = t, u, "dummy", engine, data
+        self.stop_event = threading.Event()
+        self.thread = threading.Thread(target=engine.run, kwargs={"stop_event": self.stop_event}, daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        if self.stop_event:
+            self.stop_event.set()
+            self.thread.join(timeout=2)
+        self.stop_event = None
+
+    def control(self, action, value=None):
+        engine = self.state.engine
+        if action == "reset":
+            self.load()
+            return {"ok": self.error is None, "error": self.error}
+        if engine is None:
+            raise ValueError("engine not running (fix the config and reset)")
+        with engine.lock:
+            if action == "pause":
+                engine.paused = True
+            elif action == "resume":
+                engine.paused = False
+            elif action == "speed":
+                self.speed = max(0.1, min(100.0, float(value)))
+                engine.time_scale = self.speed
+            elif action == "max_trains":
+                self.max_trains = max(0, int(value))
+                engine.max_trains = self.max_trains
+            else:
+                raise ValueError(f"unknown action {action!r}")
+        return {"ok": True}
+
+
 def main():
-    ap = argparse.ArgumentParser(description="TrainPixels debug web UI (standalone / simulated)")
+    ap = argparse.ArgumentParser(description="TrainPixels debug web UI (simulation)")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 to allow other machines")
     args = ap.parse_args()
-    httpd = start_server(port=args.port, host=args.host)
-    print(f"TrainPixels debug UI (simulated) on http://{'localhost' if args.host in ('127.0.0.1', '0.0.0.0') else args.host}:{args.port}")
+    state = _State()
+    state.sim = Simulation(state)
+    httpd = start_server(port=args.port, host=args.host, state=state)
+    shown = "localhost" if args.host in ("127.0.0.1", "0.0.0.0") else args.host
+    print(f"TrainPixels debug UI (simulation) on http://{shown}:{args.port}")
     print("Press Ctrl+C to stop")
     try:
         while True:
             time.sleep(3600)
     except KeyboardInterrupt:
+        state.sim.stop()
         httpd.shutdown()
 
 

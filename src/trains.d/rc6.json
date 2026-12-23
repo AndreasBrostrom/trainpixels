@@ -1,0 +1,7 @@
+{
+  "id": "rc6",
+  "name": "Rc6 Regional",
+  "speed": 1.0,
+  "start": "sandviken",
+  "dwell": [12, 30]
+}

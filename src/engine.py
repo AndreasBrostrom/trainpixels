@@ -1,0 +1,387 @@
+#!/usr/bin/env python3
+"""Multi-train engine.
+
+Every train runs on its own:
+  waiting  - stands red on a platform stop LED for its dwell time
+  lighting - has found and reserved a free route; the route is shown white
+  moving   - travels the route one LED per step (its own speed); LEDs behind it are released
+  offboard - is in an off-board area (West/East) and comes back after a while
+
+A route is only taken when every node on it is free, and the whole route is reserved before
+the train moves, so trains never meet. At most MAX_TRAINS trains are on the board at once.
+"""
+import random
+import threading
+import time
+from collections import deque
+
+from network import Network
+
+WAITING, LIGHTING, MOVING, OFFBOARD = "waiting", "lighting", "moving", "offboard"
+
+
+class Train:
+    def __init__(self, data, defaults):
+        self.id = str(data["id"])
+        self.name = data.get("name", self.id)
+        self.speed = float(data.get("speed", 1.0))
+        if self.speed <= 0:
+            raise ValueError(f"train '{self.id}': speed must be > 0")
+        self.color = data.get("color", defaults["TRAIN_COLOR"])
+        self.dwell = tuple(data.get("dwell", defaults["DWELL_TIME"]))
+        self.offboard_time = tuple(data.get("offboard_time", defaults["OFFBOARD_TIME"]))
+        self.destinations = data.get("destinations")      # None = anywhere
+        self.start = data.get("start")
+        self.file = data.get("_file")
+        # runtime
+        self.state = OFFBOARD
+        self.node = None          # LED/junction/portal the train is at
+        self.place = None         # station id or portal id it is at / came from
+        self.platform = None      # platform id when at a station
+        self.path = []            # remaining route, path[0] == node
+        self.dest = None          # (place, platform or None)
+        self.ready_at = 0.0
+        self.utils_on = []        # utils switched on for the current journey
+        self.trips = 0
+
+
+class Engine:
+    def __init__(self, data, track_pixels, util_pixels, color, log=print, rng=None, clock=time.monotonic):
+        self.cfg = data["config"]
+        self.source_data = data
+        self.network = Network(data["network"], self.cfg["TRACK_PIXEL_LENGTH"])
+        self.utils = {u["id"]: u for u in data.get("utils", []) if "id" in u}
+        self.t_pixels, self.u_pixels = track_pixels, util_pixels
+        self.color = color
+        self.rng = rng or random.Random()
+        self.clock = clock
+        self._print = log
+        self.events = deque(maxlen=200)
+        self.lock = threading.RLock()
+
+        self.max_trains = int(self.cfg["MAX_TRAINS"])
+        self.base_step = 10 * float(self.cfg["TRACK_SPEED_MODIFIER"])
+        self.time_scale = 1.0
+        self.paused = False
+        self.now = 0.0
+        self._last_real = None
+
+        self.reserved = {}          # node -> train id
+        self.util_count = {}        # util id -> number of trains using it
+        self.util_base = {}         # util led -> colour after init utils
+        self._last_track = None
+
+        ids = set()
+        self.trains = []
+        for t in data.get("trains", []):
+            if t.get("enabled", True) is False:
+                continue
+            train = Train(t, self.cfg)
+            if train.id in ids:
+                raise ValueError(f"duplicate train id '{train.id}'")
+            ids.add(train.id)
+            self.trains.append(train)
+        for uid in [self.network.portals[p].get(k) for p in self.network.portals for k in ("arrive_util", "depart_util")] + \
+                [u for st in self.network.stations.values() for u in st.get("depart_utils", {}).values()]:
+            if uid and uid not in self.utils:
+                self.log(f"WARNING: util '{uid}' used in network.json is not in utils.d")
+
+    # ---------- helpers ----------
+    def log(self, msg):
+        self.events.append((round(self.now, 2), msg))
+        self._print(msg)
+
+    def step_time(self, train):
+        return self.base_step / train.speed
+
+    def onboard(self):
+        return sum(1 for t in self.trains if t.state != OFFBOARD)
+
+    def _occupied(self, exclude=None):
+        """Nodes nobody else may enter: other trains' positions and reservations."""
+        blocked = {n for n, tid in self.reserved.items() if tid != (exclude.id if exclude else None)}
+        for t in self.trains:
+            if t is not exclude and t.state != OFFBOARD and t.node is not None and not self.network.is_portal(t.node):
+                blocked.add(t.node)
+        return blocked
+
+    def platform_free(self, sid, pid, blocked):
+        return self.network.stations[sid]["platforms"][pid]["stop"] not in blocked
+
+    def _rand(self, span):
+        lo, hi = (span[0], span[-1]) if len(span) else (0, 0)
+        return self.rng.uniform(lo, hi)
+
+    # ---------- utils (arrows) ----------
+    def _set_util(self, uid, on):
+        util = self.utils.get(uid)
+        if not util:
+            return
+        n = self.util_count.get(uid, 0) + (1 if on else -1)
+        self.util_count[uid] = max(0, n)
+        if on and n == 1:
+            for item in util.get("utils", []):
+                self._u_set(item.get("led"), self.color(item.get("color", "off")))
+            self.log(f"  util on: {util.get('name', uid)} [{uid}]")
+        elif not on and n <= 0:
+            for item in util.get("utils", []):
+                led = item.get("led")
+                self._u_set(led, self.util_base.get(led, (0, 0, 0)))
+        self.u_pixels.show()
+
+    def _u_set(self, led, rgb):
+        if isinstance(led, int) and 0 <= led < self.cfg["UTIL_PIXEL_LENGTH"]:
+            self.u_pixels[led] = rgb
+
+    def run_util(self, uid):
+        """Run a util by id (used for init utils). Its colours become the base state."""
+        util = self.utils.get(uid)
+        if not util:
+            self.log(f"WARNING: util '{uid}' not found")
+            return
+        self.log(f"  Running utility: {util.get('name', uid)} [{uid}]")
+        for item in util.get("utils", []):
+            led, rgb = item.get("led"), self.color(item.get("color", "off"))
+            self._u_set(led, rgb)
+            self.util_base[led] = rgb
+        self.u_pixels.show()
+
+    def set_status(self, color_name):
+        """Status lamp on the util string (yellow while booting, green when running)."""
+        led = self.cfg["STATUS_UTIL_LED"]
+        rgb = self.color(color_name)
+        self._u_set(led, rgb)
+        self.util_base[led] = rgb
+        self.u_pixels.show()
+
+    def _journey_utils(self, train, on):
+        if on:
+            uids = []
+            start, (dest, _) = train.place, train.dest
+            if self.network.is_portal(start):
+                uids.append(self.network.portals[start].get("arrive_util"))
+            dutils = self.network.stations.get(start, {}).get("depart_utils", {})
+            side = self.network.station_side(dest)
+            if side in dutils:
+                uids.append(dutils[side])
+            if self.network.is_portal(dest):
+                uids.append(self.network.portals[dest].get("depart_util"))
+            train.utils_on = [u for u in uids if u]
+            for u in train.utils_on:
+                self._set_util(u, True)
+        else:
+            for u in train.utils_on:
+                self._set_util(u, False)
+            train.utils_on = []
+
+    # ---------- setup ----------
+    def place_initial(self):
+        """Put trains on their start station (free platform) or in their off-board area."""
+        with self.lock:
+            for t in self.trains:
+                start = t.start
+                if start in self.network.stations and self.onboard() < self.max_trains:
+                    blocked = self._occupied()
+                    free = [pid for pid in self.network.stations[start]["platforms"] if self.platform_free(start, pid, blocked)]
+                    if free:
+                        pid = free[0]
+                        t.state, t.place, t.platform = WAITING, start, pid
+                        t.node = self.network.stations[start]["platforms"][pid]["stop"]
+                        t.ready_at = self.now + self._rand(t.dwell)
+                        self.log(f"{t.name}: starts at {self.network.place_name(start)} {pid} (LED {t.node})")
+                        continue
+                    self.log(f"WARNING: {t.name}: no free platform at '{start}', starts off-board")
+                elif start in self.network.stations:
+                    self.log(f"{t.name}: MAX_TRAINS reached, starts off-board")
+                portal = start if start in self.network.portals else self._nearest_portal(start)
+                t.state, t.place, t.node, t.platform = OFFBOARD, portal, portal, None
+                t.ready_at = self.now + self.rng.uniform(0, 5)
+                if start is not None and start not in self.network.stations and start not in self.network.portals:
+                    self.log(f"WARNING: {t.name}: unknown start '{start}', using {portal}")
+            self.render()
+
+    def _nearest_portal(self, place):
+        side = self.network.station_side(place) if place else "west"
+        for pid, p in self.network.portals.items():
+            if p.get("side") == side:
+                return pid
+        return next(iter(self.network.portals))
+
+    # ---------- planning ----------
+    def _candidates(self, train, blocked):
+        """Destinations to try, in order: (place, free platform ids) or (portal, None)."""
+        net = self.network
+        allowed = train.destinations
+        stations = []
+        for sid, st in net.stations.items():
+            if sid == train.place or (allowed and sid not in allowed):
+                continue
+            free = [pid for pid in st["platforms"] if self.platform_free(sid, pid, blocked)]
+            if free:
+                self.rng.shuffle(free)
+                stations.append((sid, free))
+        portals = [(pid, None) for pid in net.portals if pid != train.place and (not allowed or pid in allowed)]
+        self.rng.shuffle(stations)
+        self.rng.shuffle(portals)
+        chance = float(self.cfg["PORTAL_CHANCE"])
+        if net.is_portal(train.place):
+            chance /= 2   # coming in: mostly head for a station, sometimes pass straight through
+        if self.rng.random() < chance:
+            return portals + stations
+        # portals stay as a fallback so a train with no free station can still move on
+        return stations + portals
+
+    def _plan(self, train):
+        blocked = self._occupied(exclude=train)
+        for place, platforms in self._candidates(train, blocked):
+            # platforms are tried in random order, not nearest first, so all of them get used
+            for pid in platforms if platforms is not None else [None]:
+                goal = place if pid is None else self.network.stations[place]["platforms"][pid]["stop"]
+                path = self.network.find_path(train.node, {goal}, blocked, rng=self.rng)
+                if path:
+                    return path, (place, pid)
+        return None, None
+
+    def _depart(self, train, path, dest):
+        train.path = path
+        train.dest = dest
+        for n in path:
+            if not self.network.is_portal(n):   # off-board areas hold any number of trains
+                self.reserved[n] = train.id
+        train.state = LIGHTING
+        train.ready_at = self.now + float(self.cfg["LIGHT_UP_TIME"])
+        self._journey_utils(train, True)
+        place, pid = dest
+        leds = [n for n in path if self.network.is_led(n)]
+        self.log(f"{train.name}: {self.network.place_name(train.place)}{' ' + train.platform if train.platform else ''}"
+                 f" -> {self.network.place_name(place)}{' ' + pid if pid else ''}  route {leds}")
+
+    # ---------- per train ----------
+    def _update(self, train):
+        if self.now < train.ready_at:
+            return
+        net = self.network
+        if train.state in (WAITING, OFFBOARD):
+            if train.state == OFFBOARD and self.onboard() >= self.max_trains:
+                train.ready_at = self.now + float(self.cfg["RETRY_TIME"])
+                return
+            path, dest = self._plan(train)
+            if path:
+                self._depart(train, path, dest)
+            else:
+                train.ready_at = self.now + float(self.cfg["RETRY_TIME"])
+            return
+
+        if train.state == LIGHTING:
+            train.state = MOVING
+            first = train.path[1] if len(train.path) > 1 else None
+            steps = int(self.cfg["OFFBOARD_STEPS"]) if net.is_portal(train.node) else 1
+            train.ready_at = self.now + self.step_time(train) * steps if first is not None else self.now
+            return
+
+        if train.state == MOVING:
+            self._advance(train)
+
+    def _advance(self, train):
+        net = self.network
+        if len(train.path) > 1:
+            # leave the current node, pass junctions instantly, stop on the next LED or portal
+            train.platform = None
+            while len(train.path) > 1:
+                old = train.path.pop(0)
+                if self.reserved.get(old) == train.id:
+                    del self.reserved[old]
+                train.node = train.path[0]
+                if net.is_led(train.node) or net.is_portal(train.node):
+                    break
+            if len(train.path) > 1:
+                train.ready_at = self.now + self.step_time(train)
+                return
+            if net.is_portal(train.node):
+                # gone from the board; it takes a few steps to be "away"
+                train.ready_at = self.now + self.step_time(train) * int(self.cfg["OFFBOARD_STEPS"])
+                return
+        # arrived
+        node = train.node
+        self.reserved.pop(node, None)
+        place, pid = train.dest
+        self._journey_utils(train, False)
+        train.trips += 1
+        train.place, train.dest, train.path = place, None, []
+        if net.is_portal(place):
+            train.state, train.platform = OFFBOARD, None
+            train.ready_at = self.now + self._rand(train.offboard_time)
+            self.log(f"{train.name}: left the board ({net.place_name(place)})")
+        else:
+            train.state, train.platform = WAITING, pid
+            train.ready_at = self.now + self._rand(train.dwell)
+            self.log(f"{train.name}: arrived at {net.place_name(place)} {pid} (LED {node})")
+
+    # ---------- main loop ----------
+    def tick(self):
+        real = self.clock()
+        with self.lock:
+            if self._last_real is not None and not self.paused:
+                self.now += (real - self._last_real) * self.time_scale
+            self._last_real = real
+            if not self.paused:
+                # trains that have waited longest go first, so nobody starves
+                for t in sorted(self.trains, key=lambda t: t.ready_at):
+                    self._update(t)
+            self.render()
+
+    def render(self):
+        n = self.cfg["TRACK_PIXEL_LENGTH"]
+        frame = [(0, 0, 0)] * n
+        route = self.color(self.cfg["ROUTE_COLOR"])
+        for t in self.trains:
+            if t.state in (LIGHTING, MOVING):
+                for node in t.path[1:]:
+                    if self.network.is_led(node) and 0 <= node < n:
+                        frame[node] = route
+        for t in self.trains:
+            if t.state != OFFBOARD and self.network.is_led(t.node) and 0 <= t.node < n:
+                frame[t.node] = self.color(t.color)
+        if frame != self._last_track:
+            for i, c in enumerate(frame):
+                self.t_pixels[i] = c
+            self.t_pixels.show()
+            self._last_track = frame
+
+    def run(self, interval=0.05, stop_event=None):
+        while stop_event is None or not stop_event.is_set():
+            self.tick()
+            time.sleep(interval)
+
+    # ---------- debug ----------
+    def snapshot(self):
+        with self.lock:
+            net = self.network
+            trains = []
+            for t in self.trains:
+                trains.append({
+                    "id": t.id, "name": t.name, "speed": t.speed, "color": t.color, "file": t.file,
+                    "state": t.state, "node": t.node, "place": t.place, "platform": t.platform,
+                    "dest": {"place": t.dest[0], "platform": t.dest[1], "name": net.place_name(t.dest[0])} if t.dest else None,
+                    "path": t.path, "ready_in": round(max(0.0, t.ready_at - self.now), 2),
+                    "step_time": round(self.step_time(t), 2), "trips": t.trips,
+                })
+            stations = {}
+            for sid, st in net.stations.items():
+                plats = {}
+                for pid, p in st["platforms"].items():
+                    occ = next((t.id for t in self.trains if t.state != OFFBOARD and t.node == p["stop"]), None)
+                    plats[pid] = {"stop": p["stop"], "leds": p.get("leds", [p["stop"]]),
+                                  "train": occ, "reserved_by": self.reserved.get(p["stop"])}
+                stations[sid] = {"name": st.get("name", sid), "platforms": plats}
+            portals = {pid: {"name": p.get("name", pid),
+                             "trains": [t.id for t in self.trains if t.state == OFFBOARD and t.place == pid]}
+                       for pid, p in net.portals.items()}
+            return {
+                "time": round(self.now, 2), "paused": self.paused, "time_scale": self.time_scale,
+                "max_trains": self.max_trains, "onboard": self.onboard(),
+                "trains": trains, "stations": stations, "portals": portals,
+                "reserved": [[k, v] for k, v in self.reserved.items()],
+                "events": list(self.events)[-80:],
+                "unreachable": net.unreachable,
+            }
