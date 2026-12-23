@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TrainPixels – Debug UI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>TrainPixels <span>debug</span></h1>
+    <div class="modes" role="tablist">
+      <button id="mode-live" role="tab" data-mode="live">Live</button>
+      <button id="mode-sim" role="tab" data-mode="sim">Simulated</button>
+    </div>
+    <div id="status" class="status"><span class="dot"></span><span id="status-text">Starting…</span></div>
+  </header>
+
+  <main>
+    <section class="board">
+      <div class="toolbar">
+        <label><input type="checkbox" id="show-track" checked> Track LEDs</label>
+        <label><input type="checkbox" id="show-util" checked> Util LEDs</label>
+        <label><input type="checkbox" id="show-numbers" checked> Numbers</label>
+        <label><input type="checkbox" id="show-grid"> Grid</label>
+        <label><input type="checkbox" id="show-signs" checked> Signs</label>
+        <label title="Show the colour values as sent to the strip instead of normalised"><input type="checkbox" id="raw-brightness"> Real brightness</label>
+      </div>
+      <div class="map-wrap"><svg id="map" aria-label="Track plan"></svg></div>
+      <div class="strips">
+        <div class="strip-row"><h3>Track string <small id="track-count"></small></h3><div id="strip-track" class="strip"></div></div>
+        <div class="strip-row"><h3>Util string <small id="util-count"></small></h3><div id="strip-util" class="strip"></div></div>
+      </div>
+      <div id="warnings" class="warnings"></div>
+    </section>
+
+    <aside>
+      <div id="sim-panel" class="panel" hidden>
+        <h2>Simulation</h2>
+        <p class="hint">Runs the main.py logic in the browser with your tracks.d / utils.d. Click a LED to toggle it.</p>
+        <div class="row">
+          <button id="sim-start" class="primary">Start</button>
+          <button id="sim-stop">Stop</button>
+          <button id="sim-clear">Clear</button>
+        </div>
+        <label class="field">Track
+          <select id="sim-track"><option value="">Random (like main.py)</option></select>
+        </label>
+        <label class="field">Speed <output id="sim-speed-out">1×</output>
+          <input type="range" id="sim-speed" min="0" max="6" step="1" value="2">
+        </label>
+        <label class="check"><input type="checkbox" id="sim-boot" checked> Boot animation + init utils</label>
+      </div>
+
+      <div id="live-panel" class="panel">
+        <h2>Live</h2>
+        <p class="hint" id="live-hint">Shows the LED buffers of a running <code>main.py</code> started with <code>--debug-ui</code>.</p>
+        <dl class="kv" id="live-info"></dl>
+      </div>
+
+      <div class="panel">
+        <h2>Selection</h2>
+        <div id="selection" class="selection"><p class="hint">Hover or click a LED, track or scheme.</p></div>
+      </div>
+
+      <div class="panel">
+        <h2>Tracks <small>tracks.d</small></h2>
+        <ul id="track-list" class="list"></ul>
+      </div>
+
+      <div class="panel">
+        <h2>Scheman <small>from Excel</small></h2>
+        <ul id="scheme-list" class="list"></ul>
+      </div>
+
+      <div class="panel">
+        <h2>Log</h2>
+        <pre id="log" class="log"></pre>
+      </div>
+    </aside>
+  </main>
+  <div id="tooltip" class="tooltip" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

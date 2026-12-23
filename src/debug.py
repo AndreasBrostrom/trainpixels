@@ -13,6 +13,12 @@ class DummyPixels:
         if 0 <= idx < self.num_pixels:
             self.leds[idx] = value
 
+    def __getitem__(self, idx):
+        return self.leds[idx]
+
+    def __len__(self):
+        return self.num_pixels
+
     def show(self):
         pass
 

@@ -123,6 +123,7 @@ try:
         UTIL_PIXEL_LENGTH,
         brightness=BRIGHTNESS,
         auto_write=False)
+    PIXEL_BACKEND = "hardware"
 
 except Exception as error:
     print("\033[93mWARNING: Neopixel library not supported on this platform. Using dummy classes.\033[0m")
@@ -136,6 +137,32 @@ except Exception as error:
     UTIL_PIN = getattr(board, UTIL_PIN)
     u_pixels = DummyPixels(UTIL_PIN, UTIL_PIXEL_LENGTH,
                            brightness=BRIGHTNESS, auto_write=False)
+    PIXEL_BACKEND = "dummy"
+
+
+# OPTIONAL DEBUG WEB UI
+# Off by default. Enable with `--debug-ui[=PORT]` or TRAINPIXELS_DEBUG_UI=1|PORT.
+# It only reads the LED buffers, so normal operation is unchanged.
+def start_debug_ui() -> None:
+    value = os.environ.get("TRAINPIXELS_DEBUG_UI", "")
+    for arg in sys.argv[1:]:
+        if arg == "--debug-ui":
+            value = "1"
+        elif arg.startswith("--debug-ui="):
+            value = arg.split("=", 1)[1]
+    if value.lower() in ("", "0", "false", "no", "off"):
+        return
+    port = int(value) if value.isdigit() and value != "1" else 8080
+    try:
+        import importlib.util
+        server_path = os.path.join(os.path.dirname(SCRIPT_ROOT), "tools", "debug_ui", "server.py")
+        spec = importlib.util.spec_from_file_location("trainpixels_debug_ui", server_path)
+        debug_ui = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(debug_ui)
+        debug_ui.start_server(t_pixels, u_pixels, backend=PIXEL_BACKEND, port=port)
+        print(f"  Debug UI: http://0.0.0.0:{port} (live view, {PIXEL_BACKEND} LEDs)")
+    except Exception as e:
+        print(f"\033[93mWARNING: Debug UI could not start: {e}\033[0m")
 
 
 # INIT AND BOOT FUNCTIONS
@@ -592,6 +619,7 @@ def main():
         print(
             f"  Pixels: {TRACK_PIXEL_LENGTH} on track, {UTIL_PIXEL_LENGTH} on utils")
         print(f"  Pin:    {TRACK_PIN} on track, {UTIL_PIN} on utils")
+        start_debug_ui()
         print("")
 
         set_u_led(STATUS_UTIL_LED, "status_indicator_yellow", show=True)

@@ -68,6 +68,13 @@ The configs are read from `$scriptRoot/src/` or `~/.config/trainpixels/`.
 
 ## Usage
 1. run `start.sh` 
+
+## Debug web UI
+`tools/debug_ui/` holds a web view of the track plan (from `Spårplan.xlsx`) with both LED strings.
+- Live view of a running instance: `./start.sh --debug-ui`, then open `http://<host>:8080`
+- Simulated view without hardware: `python3 tools/debug_ui/server.py`
+
+It is off by default. See [tools/debug_ui/README.md](tools/debug_ui/README.md).
  
 ## Systemd install & start example
 
