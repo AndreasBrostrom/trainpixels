@@ -1,0 +1,10 @@
+{
+  "id": "sign_gavle_arrival",
+  "name": "Gävle 1 - a train comes in",
+  "effect": "blink",
+  "interval": 0.8,
+  "when": {"area": ["gavle"], "duration": 4},
+  "utils": [
+    {"led": 16}
+  ]
+}

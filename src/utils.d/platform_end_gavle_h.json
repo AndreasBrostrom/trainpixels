@@ -1,0 +1,8 @@
+{
+  "id": "platform_end_gavle_h",
+  "name": "Track end Gävle H - train at the platform",
+  "when": {"area": [23]},
+  "utils": [
+    {"led": 24, "color": "orange"}
+  ]
+}

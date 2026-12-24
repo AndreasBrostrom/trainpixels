@@ -1,0 +1,8 @@
+{
+  "id": "platform_end_brynas_a",
+  "name": "Track end Brynäs A - train at the platform",
+  "when": {"area": [0]},
+  "utils": [
+    {"led": 0, "color": "orange"}
+  ]
+}

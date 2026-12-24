@@ -1,0 +1,8 @@
+{
+  "id": "platform_end_valbo_b",
+  "name": "Track end Valbo B - train at the platform",
+  "when": {"area": [4]},
+  "utils": [
+    {"led": 9, "color": "orange"}
+  ]
+}

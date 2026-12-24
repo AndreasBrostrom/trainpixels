@@ -5,20 +5,23 @@
     "links: pairs of nodes a train can move between. Junctions have no LED: trains pass them instantly but they are still reserved, so two trains never use the same diagonal at once.",
     "stations: each platform has a stop LED where a waiting train is shown red. Capacity = number of platforms.",
     "portals: off-board areas. Moving between a portal and the board takes OFFBOARD_STEPS steps.",
-    "side: where a station lies seen from Gävle (picks the Gävle departure arrow).",
+    "code: what to type on the numpad to send a train off from that station or portal.",
+    "side: where a station lies seen from Gävle (picks the arrow of stations with depart_utils).",
     "positions: grid X/Y of junctions and portals, only used by the debug UI."
   ],
   "stations": {
     "brynas": {
       "name": "Brynäs",
+      "code": "02",
       "side": "west",
       "platforms": {
-        "A": {"stop": 2, "leds": [2]},
-        "B": {"stop": 0, "leds": [0, 1]}
+        "A": {"stop": 0, "leds": [0]},
+        "B": {"stop": 2, "leds": [2]}
       }
     },
     "valbo": {
       "name": "Valbo",
+      "code": "05",
       "side": "east",
       "platforms": {
         "A": {"stop": 3, "leds": [3]},
@@ -28,37 +31,42 @@
     },
     "gavle": {
       "name": "Gävle",
+      "code": "03",
       "side": "center",
-      "depart_utils": {"west": "track_arrow_18", "east": "track_arrow_19"},
       "platforms": {
-        "A": {"stop": 10, "leds": [11, 10, 9]},
-        "B": {"stop": 13, "leds": [28, 12, 13, 14]},
-        "C": {"stop": 16, "leds": [27, 17, 16, 15]},
-        "D": {"stop": 26, "leds": [26]},
-        "E": {"stop": 24, "leds": [25, 24, 23]}
+        "A": {"stop": 12, "leds": [12]},
+        "B": {"stop": 13, "leds": [13]},
+        "C": {"stop": 14, "leds": [14]},
+        "D": {"stop": 15, "leds": [15]},
+        "E": {"stop": 16, "leds": [16]},
+        "F": {"stop": 26, "leds": [26]},
+        "G": {"stop": 25, "leds": [25]},
+        "H": {"stop": 23, "leds": [23]}
       }
     },
     "sandviken": {
       "name": "Sandviken",
+      "code": "01",
       "side": "west",
       "platforms": {
-        "A": {"stop": 34, "leds": [34, 35]},
+        "A": {"stop": 34, "leds": [34]},
         "B": {"stop": 41, "leds": [41]},
         "C": {"stop": 40, "leds": [40]}
       }
     },
     "stigslund": {
       "name": "Stigslund",
+      "code": "04",
       "side": "east",
       "platforms": {
         "A": {"stop": 37, "leds": [37]},
-        "B": {"stop": 39, "leds": [39, 38]}
+        "B": {"stop": 39, "leds": [39]}
       }
     }
   },
   "portals": {
-    "WEST": {"name": "Off-board West", "side": "west", "arrive_util": "track_arrow_26", "depart_util": "track_arrow_27"},
-    "EAST": {"name": "Off-board East", "side": "east", "arrive_util": "track_arrow_20", "depart_util": "track_arrow_21"}
+    "WEST": {"name": "Off-board West", "code": "06", "side": "west", "arrive_util": "track_arrow_26", "depart_util": "track_arrow_27"},
+    "EAST": {"name": "Off-board East", "code": "07", "side": "east", "arrive_util": "track_arrow_20", "depart_util": "track_arrow_21"}
   },
   "links": [
     [0, 1], [1, "J_BRY"], [2, "J_BRY"], ["J_BRY", "J_BRY18"],

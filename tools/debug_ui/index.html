@@ -24,7 +24,6 @@
         <label><input type="checkbox" id="show-routes" checked> Routes</label>
         <label><input type="checkbox" id="show-network"> Network</label>
         <label><input type="checkbox" id="show-platforms" checked> Platforms</label>
-        <label><input type="checkbox" id="show-signs" checked> Unused signs</label>
         <label><input type="checkbox" id="show-grid"> Coordinates</label>
         <label title="Show the colour values as sent to the strip instead of normalised"><input type="checkbox" id="raw-brightness"> Real brightness</label>
       </div>
@@ -50,6 +49,29 @@
         <label class="field">Trains on the board (MAX_TRAINS) <output id="sim-max-out"></output>
           <input type="range" id="sim-max" min="0" max="8" step="1" value="4">
         </label>
+      </div>
+
+      <div id="keypad-panel" class="panel" hidden>
+        <h2>Numpad</h2>
+        <output id="keypad-display" class="keypad-display" aria-live="polite"></output>
+        <div id="keypad" class="keypad">
+            <button type="button" data-key="/" style="grid-area:div" aria-label="/">/</button>
+            <button type="button" data-key="*" style="grid-area:mul" aria-label="*">*</button>
+            <button type="button" data-key="-" style="grid-area:min" aria-label="-">−</button>
+            <button type="button" data-key="+" style="grid-area:add" aria-label="+">+</button>
+            <button type="button" data-key="7" style="grid-area:k7" aria-label="7">7</button>
+            <button type="button" data-key="8" style="grid-area:k8" aria-label="8">8</button>
+            <button type="button" data-key="9" style="grid-area:k9" aria-label="9">9</button>
+            <button type="button" data-key="4" style="grid-area:k4" aria-label="4">4</button>
+            <button type="button" data-key="5" style="grid-area:k5" aria-label="5">5</button>
+            <button type="button" data-key="6" style="grid-area:k6" aria-label="6">6</button>
+            <button type="button" data-key="1" style="grid-area:k1" aria-label="1">1</button>
+            <button type="button" data-key="2" style="grid-area:k2" aria-label="2">2</button>
+            <button type="button" data-key="3" style="grid-area:k3" aria-label="3">3</button>
+            <button type="button" data-key="Enter" style="grid-area:ent" class="enter" aria-label="Enter">↵</button>
+            <button type="button" data-key="0" style="grid-area:k0" aria-label="0">0</button>
+        </div>
+        <p class="hint"><b>01–07</b> send a train off · <b>+ −</b> speed · <b>/</b> or <b>+−</b> normal speed · <b>999</b> random show · <b>*</b> restart. Then ↵. Your keyboard works too.</p>
       </div>
 
       <div id="live-panel" class="panel" hidden>

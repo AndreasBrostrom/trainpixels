@@ -1,0 +1,8 @@
+{
+  "id": "event_arrow_west",
+  "name": "Arrows at track 7 and 21 - route going west",
+  "when": {"area": [7, 21], "towards": [8, 20], "on_route": true},
+  "utils": [
+    {"led": 18, "color": "green"}
+  ]
+}

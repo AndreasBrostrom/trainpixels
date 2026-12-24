@@ -25,6 +25,8 @@ const app = {
   trainColor: {},
   lastEventKey: null,
   failures: 0,
+  code: "",             // typed on the keypad, not sent yet
+  keyQueue: Promise.resolve(),
 };
 
 const $ = (id) => document.getElementById(id);
@@ -148,7 +150,7 @@ function buildMap() {
     }
     return { g, el };
   };
-  L.cell_labels.forEach((c, i) => { if (!owned.letter.has(i)) drawTarget({ kind: "letter", ...c }, ledLayer).g.classList.add("sign"); });
+  L.cell_labels.forEach((c, i) => { if (!owned.letter.has(i)) drawTarget({ kind: "letter", ...c }, ledLayer); });
   L.fixtures.forEach((f, i) => { if (!owned.fixture.has(i)) drawTarget(f, ledLayer); });
   for (const led of L.util_leds) {
     const t = utilTarget(led) || { kind: "status", x: led.x, y: led.y };
@@ -429,7 +431,7 @@ function renderLists() {
     const used = plats.filter(([, p]) => p.train).length;
     const row = document.createElement("div");
     row.className = "station";
-    row.innerHTML = `<span class="sname">${esc(st.name)}</span><span class="cap">${used}/${plats.length}</span><span class="plats"></span>`;
+    row.innerHTML = `<span class="sname">${st.code ? `${esc(st.code)} · ` : ""}${esc(st.name)}</span><span class="cap">${used}/${plats.length}</span><span class="plats"></span>`;
     const box = row.querySelector(".plats");
     for (const [pid, p] of plats) {
       const d = document.createElement("span");
@@ -449,7 +451,7 @@ function renderLists() {
     const row = document.createElement("div");
     row.className = "station";
     const names = p.trains.map((id) => `<span style="color:${trainColor(id)}">${esc(trainById(id)?.name || id)}</span>`).join(", ");
-    row.innerHTML = `<span class="sname">${esc(p.name)}</span><span class="cap">${p.trains.length}</span><span class="offboard-trains">${names || "–"}</span>`;
+    row.innerHTML = `<span class="sname">${p.code ? `${esc(p.code)} · ` : ""}${esc(p.name)}</span><span class="cap">${p.trains.length}</span><span class="offboard-trains">${names || "–"}</span>`;
     sl.appendChild(row);
   }
 }
@@ -473,8 +475,9 @@ function renderHeader() {
   $("mode").className = "badge " + (sim ? "sim" : "live");
   $("sim-panel").hidden = !s.controls;
   $("live-panel").hidden = s.controls;
+  $("keypad-panel").hidden = !s.controls;
   const eng = s.engine;
-  $("clock").textContent = eng ? `engine time ${fmtTime(eng.time)}${eng.paused ? " · paused" : ""}${eng.time_scale !== 1 ? ` · ${eng.time_scale}×` : ""}` : "";
+  $("clock").textContent = eng ? `engine time ${fmtTime(eng.time)}${eng.paused ? " · paused" : ""}${eng.time_scale !== 1 ? ` · ${eng.time_scale}×` : ""}${eng.speed !== 1 ? ` · trains ${eng.speed * 100}%` : ""}` : "";
   if (s.controls && eng) {
     $("sim-pause").textContent = eng.paused ? "Resume" : "Pause";
     const max = $("sim-max");
@@ -534,6 +537,24 @@ async function control(action, value) {
   if (action === "reset") { app.trainColor = {}; app.pinned = null; await loadNetwork(); }
 }
 
+/* ---------- keypad ---------- */
+// Works like the real numpad: every key lights the code lamp, Enter sends the code.
+function pressKey(key) {
+  const button = $("keypad").querySelector(`[data-key="${key}"]`);
+  button.classList.add("pressed");
+  setTimeout(() => button.classList.remove("pressed"), 120);
+  if (key !== "Enter") {
+    app.code += key;
+    sendKey("typing");
+  } else if (app.code) {
+    sendKey(app.code);
+    app.code = "";
+  }
+  $("keypad-display").textContent = app.code;
+}
+// one after the other, so the server gets them in the order they were pressed
+function sendKey(value) { app.keyQueue = app.keyQueue.then(() => control("numpad", value)).catch(() => {}); }
+
 async function init() {
   try {
     app.layout = await fetch("api/layout").then((r) => { if (!r.ok) throw new Error("layout.json missing – run build_layout.py"); return r.json(); });
@@ -543,7 +564,7 @@ async function init() {
 
   const toggles = {
     "show-track": "hide-track", "show-util": "hide-util", "show-numbers": "hide-numbers", "show-grid": "hide-grid",
-    "show-signs": "hide-signs", "show-trains": "hide-trains", "show-routes": "hide-routes",
+    "show-trains": "hide-trains", "show-routes": "hide-routes",
     "show-network": "hide-network-layer", "show-platforms": "hide-platforms",
   };
   for (const [id, cls] of Object.entries(toggles)) {
@@ -553,6 +574,15 @@ async function init() {
   $("raw-brightness").addEventListener("change", (e) => { app.raw = e.target.checked; renderLeds(); });
   $("sim-pause").addEventListener("click", () => control(app.state?.engine?.paused ? "resume" : "pause"));
   $("sim-reset").addEventListener("click", () => control("reset"));
+  $("keypad").addEventListener("mousedown", (e) => e.preventDefault());   // keep focus off the keys, so Enter is not a click
+  $("keypad").addEventListener("click", (e) => { const b = e.target.closest("[data-key]"); if (b) pressKey(b.dataset.key); });
+  document.addEventListener("keydown", (e) => {
+    if ($("keypad-panel").hidden || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!/^([0-9+*/-]|Enter)$/.test(e.key)) return;
+    if (e.key === "Enter" && !app.code) return;   // Enter may be meant for a focused button
+    e.preventDefault();
+    if (!e.repeat) pressKey(e.key);
+  });
   $("sim-speed").addEventListener("input", (e) => { $("sim-speed-out").textContent = SPEEDS[+e.target.value] + "×"; });
   $("sim-speed").addEventListener("change", (e) => control("speed", SPEEDS[+e.target.value]));
   $("sim-max").addEventListener("input", (e) => { $("sim-max-out").textContent = e.target.value; });

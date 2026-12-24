@@ -1,0 +1,8 @@
+{
+  "id": "color_sandviken_two_trains",
+  "name": "Sandviken 2 - red while two trains are there",
+  "when": {"area": ["sandviken"], "trains": 2},
+  "utils": [
+    {"led": 33, "color": "red"}
+  ]
+}

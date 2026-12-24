@@ -1,0 +1,18 @@
+{
+  "id": "color_random_letters",
+  "name": "Four random letters get another colour for a minute",
+  "when": {"random": [5, 30], "duration": 60, "pick": 4},
+  "utils": [
+    {"led": 2, "color": ["green", "white", "orange", "red"]},
+    {"led": 4, "color": ["green", "white", "orange", "red"]},
+    {"led": 5, "color": ["green", "white", "orange", "red"]},
+    {"led": 6, "color": ["green", "white", "orange", "red"]},
+    {"led": 7, "color": ["green", "white", "orange", "red"]},
+    {"led": 15, "color": ["green", "white", "orange", "red"]},
+    {"led": 29, "color": ["green", "white", "orange", "red"]},
+    {"led": 30, "color": ["green", "white", "orange", "red"]},
+    {"led": 31, "color": ["green", "white", "orange", "red"]},
+    {"led": 42, "color": ["green", "white", "orange", "red"]},
+    {"led": 43, "color": ["green", "white", "orange", "red"]}
+  ]
+}

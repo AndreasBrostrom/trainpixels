@@ -426,8 +426,8 @@ def build(xlsx_path: str) -> dict:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("xlsx", nargs="?", default=os.path.join(REPO_ROOT, "Spårplan.xlsx"))
-    ap.add_argument("-o", "--output", default=os.path.join(HERE, "layout.json"))
+    ap.add_argument("xlsx", nargs="?", default=os.path.join(REPO_ROOT, "Spårplan.xlsx"), help="track plan, default Spårplan.xlsx in the project root")
+    ap.add_argument("-o", "--output", default=os.path.join(HERE, "layout.json"), help="default tools/debug_ui/layout.json")
     args = ap.parse_args()
     if not os.path.exists(args.xlsx):
         print(f"ERROR: spreadsheet not found: {args.xlsx}", file=sys.stderr)

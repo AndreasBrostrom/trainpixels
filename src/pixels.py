@@ -1,5 +1,22 @@
 #!/usr/bin/env python3
 """LED strip setup (NeoPixel on the Pi, dummy pixels elsewhere) and colour lookup."""
+import atexit
+from types import SimpleNamespace
+
+
+def _register_cleanup_once():
+    """Keep the Raspberry Pi driver from using more and more memory.
+
+    It drives one strip at a time and starts over whenever we switch between track and util.
+    Every start registers its exit cleanup again, which adds up on a board that runs for months.
+    """
+    try:
+        from adafruit_blinka.microcontroller.bcm283x import neopixel as driver
+        cleanup = driver.neopixel_cleanup
+        driver.atexit = SimpleNamespace(register=lambda function: None)
+    except (ImportError, AttributeError):
+        return  # another board or driver version
+    atexit.register(cleanup)
 
 
 def create_pixels(config, force_dummy=False, quiet=False):
@@ -13,6 +30,7 @@ def create_pixels(config, force_dummy=False, quiet=False):
             import neopixel
             t = neopixel.NeoPixel(getattr(board, config["TRACK_PIN"]), track_len, brightness=brightness, auto_write=False)
             u = neopixel.NeoPixel(getattr(board, config["UTIL_PIN"]), util_len, brightness=brightness, auto_write=False)
+            _register_cleanup_once()
             return t, u, "hardware"
         except Exception as error:
             if not quiet:
@@ -42,3 +60,29 @@ def make_color_lookup(color_table, warn=print):
         cache[name] = (int(r * br), int(g * br), int(b * br))
         return cache[name]
     return color
+
+
+def wheel(pos):
+    """Rainbow colour for a position 0-255."""
+    if pos < 85:
+        return (pos * 3, 255 - pos * 3, 0)
+    if pos < 170:
+        pos -= 85
+        return (255 - pos * 3, 0, pos * 3)
+    pos -= 170
+    return (0, pos * 3, 255 - pos * 3)
+
+
+def rainbow(pixels, offset, scale):
+    """Show one rainbow frame across the whole strip."""
+    n = len(pixels)
+    for i in range(n):
+        r, g, b = wheel((i * 256 // n + offset) & 255)
+        pixels[i] = (int(r * scale), int(g * scale), int(b * scale))
+    pixels.show()
+
+
+def turn_off(*strips):
+    for pixels in strips:
+        pixels.fill((0, 0, 0))
+        pixels.show()

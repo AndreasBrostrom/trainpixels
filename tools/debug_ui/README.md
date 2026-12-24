@@ -15,7 +15,7 @@ toggle draws `network.json` (links and junctions) on top of the plan.
 | View | What it shows | How to open |
 |------|---------------|-------------|
 | **Live** | The real LED buffers and train state of a running `main.py`, on hardware or with the dummy pixels (read-only) | `./start.sh --debug-ui` (or `--debug-ui=9000`, or `TRAINPIXELS_DEBUG_UI=1`), then open `http://<pi>:8080` |
-| **Simulation** | The real engine (`src/engine.py`) with dummy LEDs. Pause, speed up to 100×, change the number of trains, and **Reload** to re-read `network.json`, `trains.d` and `config.json` after editing them | `python3 tools/debug_ui/server.py`, then open `http://localhost:8080` |
+| **Simulation** | The real engine (`src/engine.py`) with dummy LEDs. Pause, speed up to 100×, change the number of trains, type numpad codes on the **keypad** (or your keyboard; `*` and `**` only reset the board here), and **Reload** to re-read `network.json`, `trains.d` and `config.json` after editing them | `python3 tools/debug_ui/server.py`, then open `http://localhost:8080` |
 
 The UI is **off unless asked for**: without `--debug-ui` / `TRAINPIXELS_DEBUG_UI`, `main.py`
 and the systemd services work exactly as before. The server is read-only and uses only the

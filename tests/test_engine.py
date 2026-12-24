@@ -23,9 +23,7 @@ def make_engine(seed=1, max_trains=None):
                log=lambda m: None, rng=random.Random(seed), clock=lambda: clock[0])
     if max_trains is not None:
         e.max_trains = max_trains
-    for util in data["utils"]:
-        if util.get("enabled_on_init"):
-            e.run_util(util["id"])
+    e.lamps.run_init_utils()
     e.place_initial()
     return e, clock
 
@@ -103,7 +101,7 @@ class EngineTest(unittest.TestCase):
         e, clock = make_engine(seed=6)
         self.run_for(e, clock, 1800)
         active = sum(len(t.utils_on) for t in e.trains)
-        self.assertEqual(sum(e.util_count.values()), active)
+        self.assertEqual(sum(e.lamps.held.values()), active)
 
 
 if __name__ == "__main__":

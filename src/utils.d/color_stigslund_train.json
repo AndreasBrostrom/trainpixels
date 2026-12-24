@@ -1,0 +1,8 @@
+{
+  "id": "color_stigslund_train",
+  "name": "Stigslund M - red while a train is there",
+  "when": {"area": ["stigslund"]},
+  "utils": [
+    {"led": 41, "color": "red"}
+  ]
+}

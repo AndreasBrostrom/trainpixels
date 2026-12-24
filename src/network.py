@@ -13,7 +13,7 @@ class Network:
         self.stations = data.get("stations", {})
         self.portals = data.get("portals", {})
         self.positions = data.get("positions", {})
-        self.adj = {}
+        self.adj = {}   # node -> {neighbour: None}; not a set, so a seeded run always goes the same way
         errors = []
 
         for pair in data.get("links", []):
@@ -26,8 +26,8 @@ class Network:
                     errors.append(f"link {pair!r}: node {n!r} must be a LED number or a name")
                 elif isinstance(n, int) and not 0 <= n < track_length:
                     errors.append(f"link {pair!r}: LED {n} is outside the track string (0-{track_length - 1})")
-            self.adj.setdefault(a, set()).add(b)
-            self.adj.setdefault(b, set()).add(a)
+            self.adj.setdefault(a, {})[b] = None
+            self.adj.setdefault(b, {})[a] = None
 
         # platform lookup: stop LED -> (station_id, platform_id)
         self.platform_at = {}
@@ -46,6 +46,16 @@ class Network:
                 errors.append(f"portal '{pid}' is not in any link")
             if pid in self.stations:
                 errors.append(f"'{pid}' is both a station and a portal")
+        self.place_by_code = {}     # numpad code -> station id or portal id
+        for place, info in [*self.stations.items(), *self.portals.items()]:
+            code = str(info.get("code", ""))
+            if not code:
+                continue
+            if not (code.isascii() and code.isdigit()):
+                errors.append(f"'{place}': code {code!r} must be digits only")
+            elif code in self.place_by_code:
+                errors.append(f"'{place}': code {code} is already used by '{self.place_by_code[code]}'")
+            self.place_by_code[code] = place
         if errors:
             raise NetworkError("; ".join(errors))
 

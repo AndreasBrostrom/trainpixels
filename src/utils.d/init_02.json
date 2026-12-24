@@ -2,7 +2,6 @@
   "id": "init_util_letter_lamps",
   "name": "Util Lights - Letter Lamps",
   "enabled_on_init": true,
-  "is_random": false,
   "utils": [
     {
       "led": 2,

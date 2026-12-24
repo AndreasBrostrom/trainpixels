@@ -20,7 +20,7 @@ Endpoints:
   GET  /api/layout     layout.json (built from Spårplan.xlsx by build_layout.py)
   GET  /api/network    network.json, train definitions and config in use
   GET  /api/state      LED buffers + engine snapshot (trains, stations, reservations, log)
-  POST /api/control    simulation only: {"action": "pause"|"resume"|"speed"|"max_trains"|"reset", "value": ...}
+  POST /api/control    simulation only: {"action": "pause"|"resume"|"speed"|"max_trains"|"numpad"|"reset", "value": ...}
 """
 import argparse
 import json
@@ -145,7 +145,7 @@ def start_server(track_pixels=None, util_pixels=None, backend=None, engine=None,
         state = _State()
         state.track_pixels, state.util_pixels, state.backend, state.engine = track_pixels, util_pixels, backend, engine
         if engine is not None:
-            state.data = getattr(engine, "source_data", None)
+            state.data = engine.source_data
     httpd = ThreadingHTTPServer((host, port), _make_handler(state))
     httpd.daemon_threads = True
     threading.Thread(target=httpd.serve_forever, name="trainpixels-debug-ui", daemon=True).start()
@@ -178,15 +178,14 @@ class Simulation:
             t, u, backend = create_pixels(data["config"], force_dummy=True, quiet=True)
             color = make_color_lookup(data["config"]["COLOR_TABLE"])
             engine = Engine(data, t, u, color, log=lambda m: None)
-            engine.source_data = data
             engine.time_scale = self.speed
+            if self.state.engine:
+                engine.speed = self.state.engine.speed   # kept, as on the Pi
             if self.max_trains:
                 engine.max_trains = self.max_trains
-            engine.set_status("status_indicator_yellow")
-            for util in data["utils"]:
-                if util.get("enabled_on_init"):
-                    engine.run_util(util["id"])
-            engine.set_status("status_indicator_green")
+            engine.lamps.set_status("status_indicator_yellow")
+            engine.lamps.run_init_utils()
+            engine.lamps.set_status("status_indicator_green")
             engine.place_initial()
         except Exception as e:  # show config mistakes in the UI instead of crashing
             self.error = f"{type(e).__name__}: {e}"
@@ -219,6 +218,12 @@ class Simulation:
             elif action == "speed":
                 self.speed = max(0.1, min(100.0, float(value)))
                 engine.time_scale = self.speed
+            elif action == "numpad":   # a command, or "typing" for the lamp
+                import commands
+                if value in ("*", "**"):   # restart and reboot: the control center's job on the Pi
+                    engine.reset()
+                    value = commands.OK
+                commands.handle(engine, str(value))
             elif action == "max_trains":
                 self.max_trains = max(0, int(value))
                 engine.max_trains = self.max_trains
@@ -229,8 +234,8 @@ class Simulation:
 
 def main():
     ap = argparse.ArgumentParser(description="TrainPixels debug web UI (simulation)")
-    ap.add_argument("--port", type=int, default=8080)
-    ap.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 to allow other machines")
+    ap.add_argument("--port", type=int, default=8080, help="default 8080")
+    ap.add_argument("--host", default="127.0.0.1", help="default 127.0.0.1 (this machine only); use 0.0.0.0 to allow other machines")
     args = ap.parse_args()
     state = _State()
     state.sim = Simulation(state)

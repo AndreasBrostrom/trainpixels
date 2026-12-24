@@ -15,6 +15,8 @@ DEFAULTS = {
     "TRACK_PIN": "D19",
     "UTIL_PIN": "D21",
     "STATUS_UTIL_LED": 13,
+    "CODE_UTIL_LED": 14,           # shows numpad input: orange = typing, green = accepted, red = failed
+    "RANDOM_SHOW_TIME": 10.0,      # seconds of random colours on both strips (numpad 999)
     "BRIGHTNESS": 0.2,
     "TRACK_SPEED_MODIFIER": 0.2,   # base time per LED step = 10 * TRACK_SPEED_MODIFIER seconds
     "MAX_TRAINS": 4,               # trains on the board at the same time

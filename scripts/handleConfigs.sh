@@ -5,6 +5,13 @@
 
 set -e
 
+if [[ "$1" == "-h" || "$1" == "--help" ]]; then
+    echo "Usage: $(basename "$0")"
+    echo "Copy or link config.json, network.json, trains.d and utils.d from src/ to ~/.config/trainpixels/."
+    echo "Asks whether to copy or link. Existing files there are REPLACED. No arguments."
+    exit
+fi
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'

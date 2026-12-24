@@ -2,7 +2,6 @@
   "id": "init_util_station_block",
   "name": "Init Util Lights - Station block indicators",
   "enabled_on_init": true,
-  "is_random": false,
   "utils": [
     {
       "led": 0,

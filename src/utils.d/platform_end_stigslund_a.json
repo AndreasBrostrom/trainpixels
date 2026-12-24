@@ -1,0 +1,8 @@
+{
+  "id": "platform_end_stigslund_a",
+  "name": "Track end Stigslund A - train at the platform",
+  "when": {"area": [37]},
+  "utils": [
+    {"led": 39, "color": "orange"}
+  ]
+}

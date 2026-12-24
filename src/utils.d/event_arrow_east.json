@@ -1,0 +1,8 @@
+{
+  "id": "event_arrow_east",
+  "name": "Arrows at track 7 and 21 - route going east",
+  "when": {"area": [7, 21], "towards": ["J_X19", "J_STI"], "on_route": true},
+  "utils": [
+    {"led": 19, "color": "green"}
+  ]
+}
