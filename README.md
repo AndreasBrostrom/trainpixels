@@ -100,7 +100,7 @@ Configs are read from `~/.config/trainpixels/` first, then from `src/` (each fil
 - `LIGHT_UP_TIME`: seconds the route is shown white before the train moves.
 - `OFFBOARD_STEPS`: steps it takes to leave or enter the board.
 - `PORTAL_CHANCE`: chance that a departing train heads off the board.
-- `DWELL_TIME` / `OFFBOARD_TIME`: default `[min, max]` seconds at a platform / off the board.
+- `DWELL_TIME` / `OFFBOARD_TIME`: default `[min, max]` seconds at a platform / off the board. Cut short when needed to keep at least one train moving.
 
 ### trains.d/x2000.json
 ```json

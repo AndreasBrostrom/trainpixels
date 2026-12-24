@@ -3,7 +3,7 @@
   "name": "Brynäs 1 - a train comes in",
   "effect": "blink",
   "interval": 0.8,
-  "when": {"area": ["brynas"], "duration": 4},
+  "when": {"area": ["brynas"], "duration": 3},
   "utils": [
     {"led": 3}
   ]

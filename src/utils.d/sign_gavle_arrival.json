@@ -3,7 +3,7 @@
   "name": "Gävle 1 - a train comes in",
   "effect": "blink",
   "interval": 0.8,
-  "when": {"area": ["gavle"], "duration": 4},
+  "when": {"area": ["gavle"], "duration": 3},
   "utils": [
     {"led": 16}
   ]

@@ -3,7 +3,7 @@
   "name": "Sandviken 2 - a second train comes in",
   "effect": "blink",
   "interval": 0.5,
-  "when": {"area": ["sandviken"], "trains": 2, "duration": 6},
+  "when": {"area": ["sandviken"], "trains": 2, "duration": 4},
   "utils": [
     {"led": 33}
   ]

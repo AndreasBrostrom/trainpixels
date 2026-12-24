@@ -14,7 +14,7 @@ import cache  # noqa: E402
 import commands  # noqa: E402
 import main  # noqa: E402
 import main_controlcenter as controlcenter  # noqa: E402
-from engine import MOVING, OFFBOARD, SPEED_LEVELS, WAITING  # noqa: E402
+from engine import LIGHTING, MOVING, OFFBOARD, SPEED_LEVELS, WAITING  # noqa: E402
 from network import Network, NetworkError  # noqa: E402
 
 
@@ -148,7 +148,7 @@ class CommandTest(unittest.TestCase):
 
     def test_random_show_then_reset(self):
         e = self.engine
-        start = [(t.state, t.place, t.platform, t.node) for t in e.trains]
+        start = [(t.place, t.platform, t.node) for t in e.trains]
         for _ in range(3000):
             self.tick()
         while not e.reserved:   # until a train is under way with a lit route
@@ -166,11 +166,16 @@ class CommandTest(unittest.TestCase):
         self.assertGreater(min(len(track), len(util)), 20)
         self.assertLess(e.now - now, 0.3)   # the trains stood still
 
-        self.assertEqual([(t.state, t.place, t.platform, t.node) for t in e.trains], start)
-        self.assertEqual((e.reserved, e.speed), ({}, 2.0))   # the speed is kept
-        self.assertFalse(any(e.lamps.held.values()))
-        # only the waiting trains are lit on the track, nothing is left from the show
-        self.assertEqual({i for i, c in enumerate(e.t_pixels.leds) if any(c)}, {t.node for t in e.trains if t.state == WAITING})
+        self.assertEqual([(t.place, t.platform, t.node) for t in e.trains], start)
+        self.assertEqual(e.speed, 2.0)   # the speed is kept
+        # the first train sets off at once, everything from before the show is gone
+        leaving = [t for t in e.trains if t.state == LIGHTING]
+        self.assertEqual(len(leaving), 1)
+        self.assertEqual(set(e.reserved.values()), {leaving[0].id})
+        self.assertEqual(sum(e.lamps.held.values()), len(leaving[0].utils_on))
+        # only the trains and the new route are lit on the track, nothing is left from the show
+        self.assertEqual({i for i, c in enumerate(e.t_pixels.leds) if any(c)},
+                         {n for route in e.positions() for n in route if e.network.is_led(n)})
         for _ in range(3000):               # and traffic starts again
             self.tick()
         self.assertTrue(any(t.trips for t in e.trains))

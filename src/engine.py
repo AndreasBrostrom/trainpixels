@@ -9,6 +9,9 @@ Every train runs on its own:
 
 A route is only taken when every node on it is free, and the whole route is reserved before
 the train moves, so trains never meet. At most MAX_TRAINS trains are on the board at once.
+
+The board never stands still: when the last moving train is about to stop, the train due next
+sets off early, without waiting out its dwell time.
 """
 import random
 import threading
@@ -78,6 +81,7 @@ class Engine:
 
         self.reserved = {}          # node -> train id
         self._last_track = None
+        self._next_keep_moving = 0.0
         self._show_end = None       # real time the random show ends, None = no show
         self.lamps = Lamps(data.get("utils", []), util_pixels, self.cfg, color, self.network, self.rng, clock, self.log)
 
@@ -366,6 +370,36 @@ class Engine:
             train.ready_at = self.now + self._rand(train.dwell)
             self.log(f"{train.name}: arrived at {net.place_name(place)} {pid} (LED {node})")
 
+    # ---------- keep moving ----------
+    def _moves_left(self, train):
+        """Seconds until the train's last visible move, 0 if it has none left."""
+        leds = sum(1 for n in train.path[1:] if self.network.is_led(n))
+        if train.state not in (LIGHTING, MOVING) or not leds:
+            return 0.0
+        steps = leds - 1
+        if train.state == LIGHTING:
+            steps += int(self.cfg["OFFBOARD_STEPS"]) if self.network.is_portal(train.node) else 1
+        return train.ready_at - self.now + steps * self.step_time(train)
+
+    def _keep_moving(self):
+        """Send the next train off early if the board is about to stand still."""
+        if self.now < self._next_keep_moving:
+            return
+        left = max((self._moves_left(t) for t in self.trains), default=0.0)
+        room = self.onboard() < self.max_trains
+        # trains at a station first, one coming in from off the board takes longer to be seen
+        for t in sorted(self.trains, key=lambda t: (not t.called, t.state == OFFBOARD, t.ready_at)):
+            if t.state != WAITING and not (t.state == OFFBOARD and room):
+                continue
+            # it has to light its route and take one step before it is seen moving
+            if left > float(self.cfg["LIGHT_UP_TIME"]) + self.step_time(t):
+                continue
+            path, dest = self._plan(t)
+            if path:
+                self._depart(t, path, dest)
+                return
+            self._next_keep_moving = self.now + 0.5   # all blocked: do not search on every tick
+
     # ---------- main loop ----------
     def tick(self):
         real = self.clock()
@@ -384,6 +418,7 @@ class Engine:
                 # called trains first, then those that have waited longest, so nobody starves
                 for t in sorted(self.trains, key=lambda t: (not t.called, t.ready_at)):
                     self._update(t)
+                self._keep_moving()
             self.lamps.update(self.now, self.positions())
             self.render()
 

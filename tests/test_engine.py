@@ -97,6 +97,21 @@ class EngineTest(unittest.TestCase):
         self.assertLessEqual(e.onboard(), start)
         self.assertTrue(all(t.state == OFFBOARD for t in e.trains if t.start in e.network.portals))
 
+    def test_board_never_stands_still(self):
+        for seed, speed in ((1, 1.0), (2, 1.0), (3, 4.0)):
+            e, clock = make_engine(seed)
+            e.speed = speed
+            seen = {"at": None, "since": 0.0, "longest": 0.0}
+
+            def check(e):
+                at = [t.node if e.network.is_led(t.node) else None for t in e.trains]
+                if at != seen["at"]:
+                    seen["at"], seen["since"] = at, clock[0]
+                seen["longest"] = max(seen["longest"], clock[0] - seen["since"])
+
+            self.run_for(e, clock, 3600, check=check)
+            self.assertLess(seen["longest"], 10, f"seed {seed}, speed {speed}")
+
     def test_utils_are_released(self):
         e, clock = make_engine(seed=6)
         self.run_for(e, clock, 1800)
