@@ -1,0 +1,27 @@
+{
+  "id": "color_all_random_off",
+  "name": "Four random letters or numbers are off for a minute",
+  "effect": "off",
+  "when": {"random": [5, 30], "duration": 60, "pick": 4},
+  "utils": [
+    {"led": 2},
+    {"led": 3},
+    {"led": 4},
+    {"led": 5},
+    {"led": 6},
+    {"led": 7},
+    {"led": 10},
+    {"led": 15},
+    {"led": 16},
+    {"led": 17},
+    {"led": 29},
+    {"led": 30},
+    {"led": 31},
+    {"led": 32},
+    {"led": 33},
+    {"led": 40},
+    {"led": 41},
+    {"led": 42},
+    {"led": 43}
+  ]
+}

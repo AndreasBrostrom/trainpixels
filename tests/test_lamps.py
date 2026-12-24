@@ -136,6 +136,24 @@ class LampTest(unittest.TestCase):
             seen |= occupied & set(ends)
         self.assertEqual(seen, set(ends))
 
+    def test_every_letter_and_number_is_off_sometimes(self):
+        engine, clock = make_engine(seed=6)
+        signs = {2, 3, 4, 5, 6, 7, 10, 15, 16, 17, 29, 30, 31, 32, 33, 40, 41, 42, 43}
+        dark, was_off = dict.fromkeys(signs, 0), set()
+        for _ in range(4 * 3600 * 2):
+            clock[0] += 0.5
+            engine.tick()
+            for led in signs:
+                dark[led] = 0 if any(engine.u_pixels[led]) else dark[led] + 0.5
+                if dark[led] >= 10:     # really off, not blinking
+                    was_off.add(led)
+            # a train at the station still shows
+            if any(route[0] == 0 for route in engine.positions()) and not engine.lamps.triggers["sign_brynas_arrival"].until > engine.now:
+                self.assertEqual(engine.u_pixels[3], engine.color("red"))
+            if was_off == signs:
+                break
+        self.assertEqual(signs - was_off, set())
+
     def test_blinking_stays_calm(self):
         """The supplied signs should blink for events, but not all the time or all at once."""
         engine, clock = make_engine(seed=5)
