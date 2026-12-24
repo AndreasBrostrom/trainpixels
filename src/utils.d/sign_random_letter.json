@@ -1,0 +1,20 @@
+{
+  "id": "sign_random_letter",
+  "name": "One random letter flashes now and then",
+  "effect": "flash",
+  "interval": 0.7,
+  "when": {"random": [45, 120], "duration": 4, "pick": 1},
+  "utils": [
+    {"led": 2},
+    {"led": 4},
+    {"led": 5},
+    {"led": 6},
+    {"led": 7},
+    {"led": 15},
+    {"led": 29},
+    {"led": 30},
+    {"led": 31},
+    {"led": 42},
+    {"led": 43}
+  ]
+}

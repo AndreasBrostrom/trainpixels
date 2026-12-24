@@ -1,0 +1,10 @@
+{
+  "id": "sign_gavle_two_trains",
+  "name": "Gävle 2 - a second train comes in",
+  "effect": "blink",
+  "interval": 0.5,
+  "when": {"area": ["gavle"], "trains": 2, "duration": 4},
+  "utils": [
+    {"led": 17}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "id": "color_gavle_train",
+  "name": "Gävle 1 - red while a train is there",
+  "when": {"area": ["gavle"]},
+  "utils": [
+    {"led": 16, "color": "red"}
+  ]
+}

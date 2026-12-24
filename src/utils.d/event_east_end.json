@@ -1,0 +1,9 @@
+{
+  "id": "event_east_end",
+  "name": "East track ends - train entering or leaving",
+  "when": {"area": ["EAST", 6, 22]},
+  "utils": [
+    {"led": 22, "color": "red"},
+    {"led": 23, "color": "red"}
+  ]
+}

@@ -12,6 +12,23 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
+usage() {
+    echo "Usage: $(basename "$0") [controller|main|controlcenter|master]"
+    echo "Create the systemd service files. Asks where: /etc/systemd/system (needs root) or ./services."
+    echo "  controller    - only the numpad controller service (main_controller.py)"
+    echo "  main          - only the main application service (main.py)"
+    echo "  controlcenter - only the control center service (main_controlcenter.py)"
+    echo "  master        - only the master service (controls all other services)"
+    echo "  (no args)     - all services"
+    echo "  -h, --help    - show this help"
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit ;;
+    ""|controller|main|controlcenter|master) ;;
+    *) usage; exit 1 ;;
+esac
+
 # Get script directory and project root
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -53,108 +70,42 @@ case "$install_choice" in
 esac
 echo
 
-# Function to create TrainPixels Controller service
-create_controller_service() {
-    local service_name="trainpixels-controller"
+# Write the unit of one component. Extra [Service] environment lines are read from stdin.
+# create_service <name> <description> <start script> <user> <group> <restart sec> <ordering lines> [exec prefix]
+create_service() {
+    local service_name="$1" description="$2" start_script="$PROJECT_ROOT/$3"
+    local user="$4" group="$5" restart_sec="$6" ordering="$7" exec_prefix="$8"
     local service_file="$SERVICE_DIR/${service_name}.service"
-    local controller_start_script="$PROJECT_ROOT/start-controller.sh"
-    
+
     echo -e "${YELLOW}Creating $service_name service...${NC}"
-    
-    # Check if controller start script exists
-    if [[ ! -f "$controller_start_script" ]]; then
-        echo -e "${RED}ERROR: Controller start script not found at $controller_start_script${NC}"
-        return 1
-    fi
-    
-    # Make controller start script executable
-    chmod +x "$controller_start_script"
-    
-    # Create the service file
-    cat > "$service_file" << EOF
-[Unit]
-Description=TrainPixels Numpad Controller
-Documentation=https://github.com/AndreasBrostrom/trainpixels
-After=multi-user.target
-Wants=multi-user.target
-PartOf=trainpixels.service
-Before=trainpixels-main.service
-
-[Service]
-Type=simple
-User=root
-Group=input
-ExecStart=$controller_start_script
-WorkingDirectory=$PROJECT_ROOT
-Restart=always
-RestartSec=5
-StandardOutput=journal
-StandardError=journal
-
-# Environment variables
-Environment=PYTHONUNBUFFERED=1
-Environment=SUDO_USER=$CURRENT_USER
-
-# Security settings
-NoNewPrivileges=true
-ProtectSystem=full
-ProtectHome=false
-ReadWritePaths=$PROJECT_ROOT
-ReadWritePaths=$CURRENT_USER_HOME/trainpixels
-ReadWritePaths=$CURRENT_USER_HOME/.config/trainpixels
-ReadWritePaths=$CURRENT_USER_HOME/.cache/trainpixels
-ReadWritePaths=$CURRENT_USER_HOME/Desktop
-PrivateTmp=true
-
-[Install]
-WantedBy=multi-user.target
-EOF
-
-    echo -e "${GREEN}✓ Created $service_file${NC}"
-    return 0
-}
-
-# Function to create TrainPixels Main service
-create_main_service() {
-    local service_name="trainpixels-main"
-    local service_file="$SERVICE_DIR/${service_name}.service"
-    local start_script="$PROJECT_ROOT/start.sh"
-    
-    echo -e "${YELLOW}Creating $service_name service...${NC}"
-    
-    # Check if start script exists
     if [[ ! -f "$start_script" ]]; then
         echo -e "${RED}ERROR: Start script not found at $start_script${NC}"
         return 1
     fi
-    
-    # Make start script executable
     chmod +x "$start_script"
-    
-    # Create the service file
+
+    local environment
+    environment="$(cat)"
     cat > "$service_file" << EOF
 [Unit]
-Description=TrainPixels Main Application
+Description=$description
 Documentation=https://github.com/AndreasBrostrom/trainpixels
-After=multi-user.target trainpixels-controller.service trainpixels-controlcenter.service
-Wants=multi-user.target
-PartOf=trainpixels.service
+$ordering
 
 [Service]
 Type=simple
-User=$CURRENT_USER
-Group=$CURRENT_USER
-ExecStart=$start_script
+User=$user
+Group=$group
+ExecStart=$exec_prefix$start_script
 WorkingDirectory=$PROJECT_ROOT
 Restart=always
-RestartSec=10
+RestartSec=$restart_sec
 StandardOutput=journal
 StandardError=journal
 
 # Environment variables
 Environment=PYTHONUNBUFFERED=1
-Environment=HOME=$CURRENT_USER_HOME
-Environment=USER=$CURRENT_USER
+$environment
 
 # Security settings
 NoNewPrivileges=true
@@ -170,70 +121,32 @@ PrivateTmp=true
 [Install]
 WantedBy=multi-user.target
 EOF
-
     echo -e "${GREEN}✓ Created $service_file${NC}"
-    return 0
 }
 
-# Function to create TrainPixels Control Center service
-create_controlcenter_service() {
-    local service_name="trainpixels-controlcenter"
-    local service_file="$SERVICE_DIR/${service_name}.service"
-    local controlcenter_script="$PROJECT_ROOT/start-controlcenter.sh"
-    
-    echo -e "${YELLOW}Creating $service_name service...${NC}"
-    
-    # Check if control center script exists
-    if [[ ! -f "$controlcenter_script" ]]; then
-        echo -e "${RED}ERROR: Control center script not found at $controlcenter_script${NC}"
-        return 1
-    fi
-    
-    # Make control center script executable
-    chmod +x "$controlcenter_script"
-    
-    # Create the service file
-    cat > "$service_file" << EOF
-[Unit]
-Description=TrainPixels Control Center
-Documentation=https://github.com/AndreasBrostrom/trainpixels
-After=multi-user.target
+# Ordering of the two input services: both start before the main application
+INPUT_ORDERING="After=multi-user.target
 Wants=multi-user.target
 PartOf=trainpixels.service
-Before=trainpixels-main.service
+Before=trainpixels-main.service"
 
-[Service]
-Type=simple
-User=root
-Group=root
-ExecStart=/bin/bash $controlcenter_script
-WorkingDirectory=$PROJECT_ROOT
-Restart=always
-RestartSec=10
-StandardOutput=journal
-StandardError=journal
+create_controller_service() {
+    create_service trainpixels-controller "TrainPixels Numpad Controller" start-controller.sh \
+        root input 5 "$INPUT_ORDERING" <<< "Environment=SUDO_USER=$CURRENT_USER"
+}
 
-# Environment variables
-Environment=PYTHONUNBUFFERED=1
-Environment=SUDO_USER=$CURRENT_USER
+create_controlcenter_service() {
+    create_service trainpixels-controlcenter "TrainPixels Control Center" start-controlcenter.sh \
+        root root 10 "$INPUT_ORDERING" "/bin/bash " <<< "Environment=SUDO_USER=$CURRENT_USER"
+}
 
-# Security settings
-NoNewPrivileges=true
-ProtectSystem=full
-ProtectHome=false
-ReadWritePaths=$PROJECT_ROOT
-ReadWritePaths=$CURRENT_USER_HOME/trainpixels
-ReadWritePaths=$CURRENT_USER_HOME/.config/trainpixels
-ReadWritePaths=$CURRENT_USER_HOME/.cache/trainpixels
-ReadWritePaths=$CURRENT_USER_HOME/Desktop
-PrivateTmp=true
-
-[Install]
-WantedBy=multi-user.target
-EOF
-
-    echo -e "${GREEN}✓ Created $service_file${NC}"
-    return 0
+create_main_service() {
+    local ordering="After=multi-user.target trainpixels-controller.service trainpixels-controlcenter.service
+Wants=multi-user.target
+PartOf=trainpixels.service"
+    create_service trainpixels-main "TrainPixels Main Application" start.sh \
+        "$CURRENT_USER" "$CURRENT_USER" 10 "$ordering" <<< "Environment=HOME=$CURRENT_USER_HOME
+Environment=USER=$CURRENT_USER"
 }
 
 # Function to create TrainPixels Master service (manages all services)
@@ -290,34 +203,11 @@ EOF
 main() {
     echo -e "${BLUE}Creating systemd services...${NC}"
     
-    if create_controller_service; then
-        echo -e "${GREEN}✓ Controller service created${NC}"
-    else
-        echo -e "${RED}✗ Failed to create controller service${NC}"
-        exit 1
-    fi
-    
-    if create_main_service; then
-        echo -e "${GREEN}✓ Main service created${NC}"
-    else
-        echo -e "${RED}✗ Failed to create main service${NC}"
-        exit 1
-    fi
-    
-    if create_controlcenter_service; then
-        echo -e "${GREEN}✓ Control center service created${NC}"
-    else
-        echo -e "${RED}✗ Failed to create control center service${NC}"
-        exit 1
-    fi
-    
-    if create_master_service; then
-        echo -e "${GREEN}✓ Master service created${NC}"
-    else
-        echo -e "${RED}✗ Failed to create master service${NC}"
-        exit 1
-    fi
-    
+    create_controller_service
+    create_main_service
+    create_controlcenter_service
+    create_master_service
+
     echo
     echo -e "${GREEN}=== Service Files Created ===${NC}"
     echo
@@ -333,37 +223,13 @@ main() {
     echo "  • src/main_controlcenter.py - Reads cache and manages services via systemctl"
     echo
     
+    local ctl="sudo systemctl" journal="sudo journalctl"
     if [[ "$SERVICE_DIR" == "/etc/systemd/system" ]]; then
         echo "Services are ready to use:"
         echo "  sudo systemctl daemon-reload"
         echo "  sudo systemctl enable --now trainpixels"
-        echo
-        echo -e "${BLUE}TrainPixels Service Commands:${NC}"
-        echo -e "  ${YELLOW}Start all services in proper order:${NC}"
-        echo "  sudo systemctl start trainpixels"
-        echo
-        echo -e "  ${YELLOW}Stop all services:${NC}"
-        echo "  sudo systemctl stop trainpixels"
-        echo
-        echo -e "  ${YELLOW}Restart all services:${NC}"
-        echo "  sudo systemctl restart trainpixels"
-        echo
-        echo -e "  ${YELLOW}Enable auto-start at boot:${NC}"
-        echo "  sudo systemctl enable trainpixels"
-        echo
-        echo -e "  ${YELLOW}Check status:${NC}"
-        echo "  sudo systemctl status trainpixels"
-        echo
-        echo -e "  ${YELLOW}Follow logs:${NC}"
-        echo "  sudo journalctl -u trainpixels -f"
-        echo
-        echo -e "${BLUE}Control Center Commands:${NC}"
-        echo -e "  ${YELLOW}Control center will read numpad input and:${NC}"
-        echo "    * = restart all services"
-        echo "    ** start = reboot system"
-        echo
-
     else
+        ctl="systemctl --user" journal="journalctl --user"
         echo "To install services manually:"
         echo "  sudo cp $SERVICE_DIR/*.service /etc/systemd/system/"
         echo "  sudo systemctl daemon-reload"
@@ -374,76 +240,31 @@ main() {
         echo "  cp $SERVICE_DIR/*.service ~/.config/systemd/user/"
         echo "  systemctl --user daemon-reload"
         echo "  systemctl --user enable --now trainpixels"
-        echo
-        echo -e "${BLUE}User Service Commands:${NC}"
-        echo -e "  ${YELLOW}Start all services in proper order:${NC}"
-        echo "  systemctl --user start trainpixels"
-        echo
-        echo -e "  ${YELLOW}Stop all services:${NC}"
-        echo "  systemctl --user stop trainpixels"
-        echo
-        echo -e "  ${YELLOW}Restart all services:${NC}"
-        echo "  systemctl --user restart trainpixels"
-        echo
-        echo -e "  ${YELLOW}Enable auto-start at boot:${NC}"
-        echo "  systemctl --user enable trainpixels"
-        echo
-        echo -e "  ${YELLOW}Check status:${NC}"
-        echo "  systemctl --user status trainpixels"
-        echo
-        echo -e "  ${YELLOW}Follow logs:${NC}"
-        echo "  journalctl --user -u trainpixels -f"
     fi
+    echo
+    echo -e "${BLUE}Service Commands:${NC}"
+    echo "  $ctl start trainpixels      - start all services in proper order"
+    echo "  $ctl stop trainpixels       - stop all services"
+    echo "  $ctl restart trainpixels    - restart all services"
+    echo "  $ctl enable trainpixels     - auto-start at boot"
+    echo "  $ctl status trainpixels     - check status"
+    echo "  $journal -u trainpixels -f  - follow logs"
+    echo
+    echo -e "${BLUE}Control Center Commands (numpad, then ENTER):${NC}"
+    echo "  *   restart all services"
+    echo "  **  reboot system"
+    echo "  <code>  send a train off from that station (code in network.json)"
+    echo "  + -     all trains faster / slower"
+    echo "  / +- -+ normal speed"
+    echo "  999     random colours on both strips for a while, then reset the board; again to stop"
 }
 
-# Parse command line arguments
+# Create what was asked for (the argument was checked at the top)
 case "${1:-}" in
-    "controller")
-        echo "Creating only controller service..."
-        if create_controller_service; then
-            echo -e "${GREEN}Controller service created at: $SERVICE_DIR/trainpixels-controller.service${NC}"
-        else
-            echo -e "${RED}Failed to create controller service${NC}"
-            exit 1
-        fi
-        ;;
-    "main")
-        echo "Creating only main service..."
-        if create_main_service; then
-            echo -e "${GREEN}Main service created at: $SERVICE_DIR/trainpixels-main.service${NC}"
-        else
-            echo -e "${RED}Failed to create main service${NC}"
-            exit 1
-        fi
-        ;;
-    "controlcenter")
-        echo "Creating only control center service..."
-        if create_controlcenter_service; then
-            echo -e "${GREEN}Control center service created at: $SERVICE_DIR/trainpixels-controlcenter.service${NC}"
-        else
-            echo -e "${RED}Failed to create control center service${NC}"
-            exit 1
-        fi
-        ;;
-    "master")
-        echo "Creating only master service..."
-        if create_master_service; then
-            echo -e "${GREEN}Master service created at: $SERVICE_DIR/trainpixels.service${NC}"
-        else
-            echo -e "${RED}Failed to create master service${NC}"
-            exit 1
-        fi
+    controller|main|controlcenter|master)
+        "create_${1}_service"
         ;;
     "")
         main
-        ;;
-    *)
-        echo "Usage: $0 [controller|main|controlcenter|master]"
-        echo "  controller    - Create only the numpad controller service (main_controller.py)"
-        echo "  main          - Create only the main application service (main.py)"
-        echo "  controlcenter - Create only the control center service (main_controlcenter.py)"
-        echo "  master        - Create only the master service (controls all other services)"
-        echo "  (no args)     - Create all services"
-        exit 1
         ;;
 esac

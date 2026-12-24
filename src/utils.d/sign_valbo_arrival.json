@@ -1,0 +1,10 @@
+{
+  "id": "sign_valbo_arrival",
+  "name": "Valbo V - a train comes in",
+  "effect": "blink",
+  "interval": 0.8,
+  "when": {"area": ["valbo"], "duration": 3},
+  "utils": [
+    {"led": 10}
+  ]
+}

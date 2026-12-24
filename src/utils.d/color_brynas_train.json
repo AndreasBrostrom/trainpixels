@@ -1,0 +1,8 @@
+{
+  "id": "color_brynas_train",
+  "name": "Brynäs 1 - red while a train is there",
+  "when": {"area": ["brynas"]},
+  "utils": [
+    {"led": 3, "color": "red"}
+  ]
+}

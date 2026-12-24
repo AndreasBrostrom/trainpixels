@@ -1,0 +1,10 @@
+{
+  "id": "sign_sandviken_arrival",
+  "name": "Sandviken 1 - a train comes in",
+  "effect": "blink",
+  "interval": 0.8,
+  "when": {"area": ["sandviken"], "duration": 3},
+  "utils": [
+    {"led": 32}
+  ]
+}

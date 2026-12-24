@@ -1,0 +1,8 @@
+{
+  "id": "t44",
+  "name": "T44 Växellok",
+  "speed": 0.8,
+  "start": "WEST",
+  "dwell": [15, 30],
+  "destinations": ["gavle", "sandviken", "brynas", "WEST"]
+}

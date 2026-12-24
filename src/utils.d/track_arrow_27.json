@@ -2,11 +2,10 @@
   "id": "track_arrow_27",
   "name": "Util Lights - West < Arrow",
   "enabled_on_init": false,
-  "is_random": false,
   "utils": [
     {
       "led": 27,
-      "color": "white"
+      "color": "green"
     }
   ]
 }

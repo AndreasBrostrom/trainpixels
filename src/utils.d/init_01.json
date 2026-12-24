@@ -2,71 +2,74 @@
   "id": "init_util_station_block",
   "name": "Init Util Lights - Station block indicators",
   "enabled_on_init": true,
-  "is_random": false,
   "utils": [
     {
       "led": 0,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 1,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 8,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 9,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 11,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 12,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 22,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 23,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 24,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 25,
-      "color": "red"
+      "color": "green"
+    },
+    {
+      "led": 28,
+      "color": "green"
     },
     {
       "led": 34,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 35,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 36,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 37,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 38,
-      "color": "red"
+      "color": "green"
     },
     {
       "led": 39,
-      "color": "red"
+      "color": "green"
     }
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "id": "godstag",
+  "name": "Godståg",
+  "speed": 0.6,
+  "start": "stigslund",
+  "dwell": [20, 45],
+  "offboard_time": [30, 90]
+}

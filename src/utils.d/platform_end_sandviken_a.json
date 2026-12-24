@@ -1,0 +1,8 @@
+{
+  "id": "platform_end_sandviken_a",
+  "name": "Track end Sandviken A - train at the platform",
+  "when": {"area": [34]},
+  "utils": [
+    {"led": 34, "color": "orange"}
+  ]
+}

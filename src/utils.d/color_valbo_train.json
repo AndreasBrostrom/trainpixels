@@ -1,0 +1,8 @@
+{
+  "id": "color_valbo_train",
+  "name": "Valbo V - red while a train is there",
+  "when": {"area": ["valbo"]},
+  "utils": [
+    {"led": 10, "color": "red"}
+  ]
+}

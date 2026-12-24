@@ -1,0 +1,7 @@
+{
+  "id": "x2000",
+  "name": "X2000",
+  "speed": 2.0,
+  "start": "gavle",
+  "dwell": [8, 20]
+}

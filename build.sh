@@ -1,13 +1,9 @@
 #!/bin/bash
-
-# Remove virtual environment first
-[[ -d venv ]] && rm -r venv
-[[ -d src/__pycache__ ]] && rm -r src/__pycache__
-
-# Setting up virtual environment
-echo "Setting up virtual environment..."
-python3 -m venv venv
-source venv/bin/activate
-echo "Installing requirements..."
-pip install -r requirements.txt
-echo
+# Rebuild the virtual environment
+if [[ "$1" == "-h" || "$1" == "--help" ]]; then
+    echo "Usage: build.sh"
+    echo "Delete the virtual environment (venv/) and install requirements.txt in a new one. No arguments."
+    exit
+fi
+set -- -r
+source "$(dirname "${BASH_SOURCE[0]}")/scripts/venv.sh"

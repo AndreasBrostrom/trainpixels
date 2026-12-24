@@ -1,0 +1,7 @@
+{
+  "id": "regina",
+  "name": "Regina",
+  "speed": 1.5,
+  "start": "valbo",
+  "dwell": [10, 25]
+}
